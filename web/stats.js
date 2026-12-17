@@ -10,7 +10,7 @@ const INV_SQRT_2PI = 1 / Math.sqrt(2 * PI);
 const MAD_SCALE = 1.482602218505602;
 
 /** Portable erf. Taylor series for |x| < 2 (matches libm to ~1e-15 there);
-    complementary continued-fraction tail beyond that. */
+    complementary tail approximation beyond that. */
 function erf(x) {
   if (!Number.isFinite(x)) {
     return x;
@@ -30,29 +30,7 @@ function erf(x) {
     }
     y = (2 / Math.sqrt(PI)) * sum;
   } else {
-    /* erfc(x) ~ exp(-x²)/(x√π) * continued fraction */
-    const z = ax;
-    const t = 1 / (1 + 0.5 * z);
-    y =
-      1 -
-      t *
-        Math.exp(
-          -z * z -
-            1.26551223 +
-            t *
-              (1.00002368 +
-                t *
-                  (0.37409196 +
-                    t *
-                      (0.09678418 +
-                        t *
-                          (-0.18628806 +
-                            t *
-                              (0.27886807 +
-                                t *
-                                  (-1.13520398 +
-                                    t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))),
-        );
+    y = 1 - erfcTail(ax);
     if (x < 0) {
       y = -y;
     }
@@ -62,17 +40,46 @@ function erf(x) {
   return y;
 }
 
+// Keep small two-sided probabilities representable without subtracting from 1.
+function erfcTail(z) {
+  const t = 1 / (1 + 0.5 * z);
+  return (
+    t *
+    Math.exp(
+      -z * z -
+        1.26551223 +
+        t *
+          (1.00002368 +
+            t *
+              (0.37409196 +
+                t *
+                  (0.09678418 +
+                    t *
+                      (-0.18628806 +
+                        t *
+                          (0.27886807 +
+                            t *
+                              (-1.13520398 +
+                                t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))),
+    )
+  );
+}
+
 function requireArray(values, name = "values") {
   if (!Array.isArray(values)) {
     throw new TypeError(`${name} must be an array`);
   }
 }
 
+function numberOrNaN(v) {
+  return typeof v === "number" || (typeof v === "string" && v.trim()) ? Number(v) : NaN;
+}
+
 function finiteNumbers(values) {
   requireArray(values);
   const out = [];
   for (const v of values) {
-    const n = typeof v === "number" ? v : Number(v);
+    const n = numberOrNaN(v);
     if (Number.isFinite(n)) {
       out.push(n);
     }
@@ -202,11 +209,26 @@ export function summary(values) {
   };
 }
 
+/** Keep original row indices aligned, even when only one value is missing. */
+function finitePairs(x, y) {
+  requireArray(x);
+  requireArray(y);
+  const xs = [],
+    ys = [];
+  for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    const a = numberOrNaN(x[i]),
+      b = numberOrNaN(y[i]);
+    if (Number.isFinite(a) && Number.isFinite(b)) {
+      xs.push(a);
+      ys.push(b);
+    }
+  }
+  return [xs, ys];
+}
+
 function pairedMoments(x, y) {
   const n = Math.min(x.length, y.length);
-  if (n < 1) {
-    throw new Error("empty input");
-  }
+
   let mx = 0;
   let my = 0;
   for (let i = 0; i < n; i++) {
@@ -229,26 +251,76 @@ function pairedMoments(x, y) {
 }
 
 export function pearson(x, y) {
-  const xs = finiteNumbers(x);
-  const ys = finiteNumbers(y);
+  const [xs, ys] = finitePairs(x, y);
   const { n, sxx, syy, sxy } = pairedMoments(xs, ys);
   if (n < 2 || sxx <= 0 || syy <= 0) {
     return NaN;
   }
-  return sxy / Math.sqrt(sxx * syy);
+  return sxy / (Math.sqrt(sxx) * Math.sqrt(syy));
 }
 
 export function linreg(x, y) {
-  const xs = finiteNumbers(x);
-  const ys = finiteNumbers(y);
+  const [xs, ys] = finitePairs(x, y);
   const { n, mx, my, sxx, syy, sxy } = pairedMoments(xs, ys);
   if (n < 2 || sxx <= 0) {
     return { slope: NaN, intercept: NaN, r2: NaN, n };
   }
   const slope = sxy / sxx;
   const intercept = my - slope * mx;
-  const r2 = syy <= 0 ? 1 : (sxy / Math.sqrt(sxx * syy)) ** 2;
+  const r2 = syy <= 0 ? 1 : (sxy / (Math.sqrt(sxx) * Math.sqrt(syy))) ** 2;
   return { slope, intercept, r2, n };
+}
+
+/** Fit once and evaluate pointwise mean and prediction intervals in O(1).
+ * Mirrors stats_predict. Two points suffice for a line, three for intervals.
+ * Centering improves precision for large offsets and near-perfect fits.
+ */
+export function regressionModel(x, y, confidence = 0.95) {
+  const [xs, ys] = finitePairs(x, y);
+  const { n, mx, my, sxx, syy, sxy } = pairedMoments(xs, ys);
+  if (
+    !(confidence > 0 && confidence < 1) ||
+    n < 2 ||
+    !(sxx > 0) ||
+    ![sxx, syy, sxy].every(Number.isFinite)
+  )
+    return null;
+
+  const slope = sxy / sxx;
+  const intercept = my - slope * mx;
+  const r2 = syy > 0 ? (sxy / (Math.sqrt(sxx) * Math.sqrt(syy))) ** 2 : 1;
+  if (![slope, intercept, r2].every(Number.isFinite)) return null;
+
+  let sse = 0,
+    min = xs[0],
+    max = xs[0];
+  for (let i = 0; i < n; i++) {
+    const e = ys[i] - my - slope * (xs[i] - mx);
+    sse += e * e;
+    min = Math.min(min, xs[i]);
+    max = Math.max(max, xs[i]);
+  }
+  const residualStddev = n > 2 ? Math.sqrt(sse / (n - 2)) : NaN;
+  const scale = tCritical(confidence, n - 2) * residualStddev;
+  function predict(value) {
+    if (!Number.isFinite(value)) return null;
+    const estimate = my + slope * (value - mx);
+    const leverage = 1 / n + ((value - mx) / Math.sqrt(sxx)) ** 2;
+    const meanHalf = scale * Math.sqrt(leverage);
+    const predHalf = scale * Math.sqrt(1 + leverage);
+    if (!Number.isFinite(estimate) || (n > 2 && !Number.isFinite(Math.abs(estimate) + predHalf)))
+      return null;
+    return {
+      x: value,
+      estimate,
+      extrapolated: value < min || value > max,
+      meanLow: estimate - meanHalf,
+      meanHigh: estimate + meanHalf,
+      predictionLow: estimate - predHalf,
+      predictionHigh: estimate + predHalf,
+    };
+  }
+  return { n, slope, intercept, r2, residualStddev, min, max, confidence, predict };
 }
 
 export function averageRanks(values) {
@@ -273,8 +345,7 @@ export function averageRanks(values) {
 }
 
 export function spearman(x, y) {
-  const xs = finiteNumbers(x);
-  const ys = finiteNumbers(y);
+  const [xs, ys] = finitePairs(x, y);
   const n = Math.min(xs.length, ys.length);
   return pearson(averageRanks(xs.slice(0, n)), averageRanks(ys.slice(0, n)));
 }
@@ -359,16 +430,17 @@ export function mannwhitney(x, y) {
     tCorr += t * t * t - t;
     i = j;
   }
-  let sigma2 = (nx * ny / 12) * (N + 1);
+  let sigma2 = ((nx * ny) / 12) * (N + 1);
   if (N > 1) {
-    sigma2 = (nx * ny / 12) * (N + 1 - tCorr / (N * (N - 1)));
+    sigma2 = ((nx * ny) / 12) * (N + 1 - tCorr / (N * (N - 1)));
   }
   if (!(sigma2 > 0)) {
     return { u, p: 1 };
   }
   const mu = (nx * ny) / 2;
   const z = (u - mu) / Math.sqrt(sigma2);
-  let p = 2 * (1 - 0.5 * (1 + erf(Math.abs(z) / Math.sqrt(2))));
+  const tail = Math.abs(z) / Math.sqrt(2);
+  let p = tail >= 2 ? erfcTail(tail) : 1 - erf(tail);
   if (p > 1) p = 1;
   if (p < 0) p = 0;
   return { u, p };
@@ -492,8 +564,12 @@ export function acf(values, lag) {
  * values, with F(t) = (count of values <= t) / n. Requires both n >= 1.
  */
 export function ks2samp(x, y) {
-  const xs = finiteNumbers(x).slice().sort((a, b) => a - b);
-  const ys = finiteNumbers(y).slice().sort((a, b) => a - b);
+  const xs = finiteNumbers(x)
+    .slice()
+    .sort((a, b) => a - b);
+  const ys = finiteNumbers(y)
+    .slice()
+    .sort((a, b) => a - b);
   const nx = xs.length;
   const ny = ys.length;
   if (nx < 1 || ny < 1) {
@@ -523,8 +599,7 @@ export function ks2samp(x, y) {
  * s_d is the sample standard deviation of d. Requires n >= 2.
  */
 export function ttestRel(x, y) {
-  const xs = finiteNumbers(x);
-  const ys = finiteNumbers(y);
+  const [xs, ys] = finitePairs(x, y);
   const n = Math.min(xs.length, ys.length);
   if (n < 2) {
     return { t: NaN, df: NaN };
@@ -605,9 +680,9 @@ export function linspace(lo, hi, n) {
 /* Lanczos approximation for ln Γ(z), g = 7. */
 function lgamma(z) {
   const p = [
-    0.99999999999980993, 676.5203681218851, -1259.1392167224028,
-    771.32342877765313, -176.61502916214059, 12.507343278686905,
-    -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6,
+    1.5056327351493116e-7,
   ];
   if (z < 0.5) {
     return Math.log(PI / Math.sin(PI * z)) - lgamma(1 - z);
@@ -658,9 +733,7 @@ function betacf(a, b, x) {
 function betai(a, b, x) {
   if (!(x > 0)) return 0;
   if (x >= 1) return 1;
-  const bt = Math.exp(
-    lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log1p(-x),
-  );
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log1p(-x));
   if (x < (a + 1) / (a + b + 2)) {
     return (bt * betacf(a, b, x)) / a;
   }
@@ -680,21 +753,24 @@ export function tCritical(conf, df) {
   if (!(conf > 0) || !(conf < 1) || !(df > 0) || !Number.isFinite(df)) {
     return NaN;
   }
-  const target = 1 - 0.5 * (1 - conf);
-  let low = 0;
-  let high = 1e4;
-  for (let i = 0; i < 200; i++) {
+  if (df > 1e6) return Math.SQRT2 * erfinv(conf);
+  const target = 0.5 * (1 - conf);
+  let low = 0,
+    high = 1;
+  while (tCdf(-high, df) > target) {
+    high *= 2;
+    if (!Number.isFinite(high * high)) return NaN;
+  }
+  for (let i = 0; i < 100; i++) {
     const mid = 0.5 * (low + high);
-    if (tCdf(mid, df) < target) {
-      low = mid;
-    } else {
-      high = mid;
-    }
+    if (mid === low || mid === high) break;
+    if (tCdf(-mid, df) > target) low = mid;
+    else high = mid;
   }
   return 0.5 * (low + high);
 }
 
-export function meanCi(values) {
+export function meanCi(values, confidence = 0.95) {
   const xs = finiteNumbers(values);
   const n = xs.length;
   if (n < 2) {
@@ -702,8 +778,8 @@ export function meanCi(values) {
   }
   const m = mean(xs);
   const s = stddev(xs, true);
-  const tcrit = tCritical(0.95, n - 1);
-  const half = tcrit * s / Math.sqrt(n);
+  const tcrit = tCritical(confidence, n - 1);
+  const half = (tcrit * s) / Math.sqrt(n);
   return { mean: m, lo: m - half, hi: m + half };
 }
 
@@ -717,79 +793,74 @@ export function robustZ(values) {
   return xs.map((v) => (v - s.median) / scale);
 }
 
+/** Delimiter detection ignores quoted punctuation. Empty and duplicate
+ * headers get unique names, even for keys like "__proto__". */
 export function parseCsv(text) {
-  const lines = String(text)
-    .replace(/^\uFEFF/, "")
-    .split(/\r?\n/)
-    .filter((line) => line.trim().length > 0);
-  if (lines.length === 0) {
-    return { headers: [], rows: [], columns: {} };
-  }
-  const split = (line) => {
-    const fields = [];
-    let field = "";
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (inQuotes) {
-        if (ch === '"' && line[i + 1] === '"') {
-          field += '"';
-          i += 1;
-        } else if (ch === '"') {
-          inQuotes = false;
-        } else {
-          field += ch;
-        }
-      } else if (ch === '"') {
-        inQuotes = true;
-      } else if (ch === "," || ch === ";" || ch === "\t") {
-        fields.push(field.trim());
-        field = "";
-      } else {
-        field += ch;
-      }
-    }
+  const records = [];
+  const raw = String(text).replace(/^\uFEFF/, "");
+  let fields = [],
+    field = "",
+    quoted = false,
+    delimiter = "";
+  const finish = () => {
     fields.push(field.trim());
-    return fields;
+    field = "";
   };
-
-  const first = split(lines[0]);
-  const firstNumeric = first.every((cell) => cell !== "" && Number.isFinite(Number(cell)));
-  let headers;
-  let start = 0;
-  if (firstNumeric) {
-    headers = first.map((_, i) => `column_${i + 1}`);
-  } else {
-    headers = first.map((h, i) => h || `column_${i + 1}`);
-    start = 1;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (c === '"' && (quoted || !field)) {
+      if (quoted && raw[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else quoted = !quoted;
+    } else if (quoted) {
+      field += c;
+    } else if (c === "\n" || c === "\r") {
+      if (fields.length || field.trim()) {
+        finish();
+        records.push(fields);
+        fields = [];
+      }
+      field = "";
+    } else if (c === delimiter || (!delimiter && ",;\t".includes(c))) {
+      delimiter = c;
+      finish();
+    } else field += c;
+  }
+  if (quoted) throw new Error("The file ends inside a quoted field.");
+  if (fields.length || field.trim()) {
+    finish();
+    records.push(fields);
   }
 
-  const columns = {};
-  for (const h of headers) {
-    columns[h] = [];
-  }
-  const rows = [];
-  for (let r = start; r < lines.length; r++) {
-    const fields = split(lines[r]);
-    const row = {};
-    headers.forEach((h, i) => {
-      const raw = fields[i] ?? "";
-      const num = Number(raw);
-      const value = raw !== "" && Number.isFinite(num) ? num : raw;
-      columns[h].push(value);
-      row[h] = value;
+  const first = records[0] ?? [];
+  const numeric = (s) => s !== "" && Number.isFinite(Number(s));
+  const header = !first.some(numeric) && first.some(Boolean);
+  const width = records.reduce((max, row) => Math.max(max, row.length), 0);
+  const columns = Object.create(null);
+  const counts = new Map();
+  const headers = Array.from({ length: width }, (_, i) => {
+    const base = (header && first[i]) || "column_" + (i + 1);
+    let key = base,
+      n = counts.get(base) ?? 2;
+    while (key in columns) key = base + " (" + n++ + ")";
+    counts.set(base, n);
+    columns[key] = [];
+    return key;
+  });
+  const rows = records.slice(Number(header)).map((fields) => {
+    const row = Object.create(null);
+    headers.forEach((key, i) => {
+      const rawValue = fields[i] ?? "";
+      row[key] = numeric(rawValue) ? Number(rawValue) : rawValue;
+      columns[key].push(row[key]);
     });
-    rows.push(row);
-  }
-
-  const numericColumns = headers.filter((h) =>
-    columns[h].some((v) => typeof v === "number"),
-  );
-
+    return row;
+  });
+  const numericColumns = headers.filter((h) => columns[h].some(Number.isFinite));
   return { headers, rows, columns, numericColumns };
 }
 
 export function numericColumn(columns, name) {
-  const col = columns[name] || [];
-  return col.filter((v) => typeof v === "number" && Number.isFinite(v));
+  return (columns[name] ?? []).filter(Number.isFinite);
 }

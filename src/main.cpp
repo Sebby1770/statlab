@@ -44,6 +44,11 @@ struct CliOptions {
   std::string correlate_path; /* optional second file for --correlate */
   bool has_correlate_path = false;
   bool regression = false;
+  bool predict = false;
+  bool influence = false;
+  double predict_x = 0.0;
+  bool confidence_given = false;
+  double confidence = 0.95;
   bool use_trim = false;
   double trim_fraction = 0.0;
   bool outliers = false;
@@ -144,6 +149,9 @@ void print_help() {
       << "      --cov-pop           With --cov: population covariance (÷ n)\n"
       << "      --regression        OLS slope / intercept / R² (needs two "
          "series)\n"
+      << "      --influence         Case deletion and robust slope (paired columns)\n"
+      << "      --predict <x>       OLS mean and prediction intervals at x\n"
+      << "      --confidence <p>    Confidence level for --predict (default 0.95)\n"
       << "      --rolling <N>       Print simple moving average (window N; "
          "length n-N+1)\n"
       << "      --ema <alpha>       Print exponential moving average "
@@ -270,23 +278,50 @@ std::vector<double> parse_stream(std::istream &input,
   return values;
 }
 
-/* Split a single line into fields on comma, semicolon, or tab. */
-std::vector<std::string> split_fields(const std::string &line) {
-  std::vector<std::string> fields;
+/* CSV, TSV or semicolon records. Detect one delimiter per file, ignoring
+   punctuation and newlines inside quoted cells. Never shift empty cells. */
+bool read_record(std::istream &input, char &delimiter,
+                 std::vector<std::string> &fields) {
+  fields.clear();
   std::string field;
-
-  for (char ch : line) {
-    if (ch == ',' || ch == ';' || ch == '\t') {
-      fields.push_back(field);
-      field.clear();
-    } else if (ch == '\r') {
-      continue;
+  auto finish = [&]() {
+    const size_t start = field.find_first_not_of(" \t\r");
+    if (start == std::string::npos) {
+      fields.emplace_back();
     } else {
-      field.push_back(ch);
+      const auto end = field.find_last_not_of(" \t\r");
+      fields.push_back(field.substr(start, end - start + 1));
+    }
+    field.clear();
+  };
+  bool quoted = false;
+  char ch;
+  while (input.get(ch)) {
+    if (ch == '"' && (quoted || field.empty())) {
+      if (quoted && input.peek() == '"') {
+        input.get();
+        field += '"';
+      } else {
+        quoted = !quoted;
+      }
+    } else if (quoted) {
+      field += ch;
+    } else if (ch == '\n' || ch == '\r') {
+      if (ch == '\r' && input.peek() == '\n') input.get();
+      if (fields.empty() && field.empty()) continue;
+      break;
+    } else if (ch == delimiter ||
+               (!delimiter && (ch == ',' || ch == ';' || ch == '\t'))) {
+      delimiter = ch;
+      finish();
+    } else {
+      field += ch;
     }
   }
-  fields.push_back(field);
-  return fields;
+  if (quoted) throw std::runtime_error("Unclosed quoted CSV field");
+  if (input.eof() && fields.empty() && field.empty()) return false;
+  finish();
+  return true;
 }
 
 std::vector<double> parse_stream_column(std::istream &input,
@@ -297,11 +332,12 @@ std::vector<double> parse_stream_column(std::istream &input,
   }
 
   std::vector<double> values;
-  std::string line;
+  std::vector<std::string> fields;
+  char delimiter = 0;
   bool first_line = true;
   const size_t col_index = static_cast<size_t>(column - 1);
 
-  while (std::getline(input, line)) {
+  while (read_record(input, delimiter, fields)) {
     if (first_line) {
       first_line = false;
       if (skip_header) {
@@ -309,11 +345,6 @@ std::vector<double> parse_stream_column(std::istream &input,
       }
     }
 
-    if (line.empty()) {
-      continue;
-    }
-
-    const std::vector<std::string> fields = split_fields(line);
     if (col_index >= fields.size()) {
       continue; /* short row — skip */
     }
@@ -345,12 +376,13 @@ void parse_stream_two_columns(std::istream &input, const std::string &source,
 
   out_x.clear();
   out_y.clear();
-  std::string line;
+  std::vector<std::string> fields;
+  char delimiter = 0;
   bool first_line = true;
   const size_t c1 = static_cast<size_t>(column - 1);
   const size_t c2 = static_cast<size_t>(column2 - 1);
 
-  while (std::getline(input, line)) {
+  while (read_record(input, delimiter, fields)) {
     if (first_line) {
       first_line = false;
       if (skip_header) {
@@ -358,11 +390,6 @@ void parse_stream_two_columns(std::istream &input, const std::string &source,
       }
     }
 
-    if (line.empty()) {
-      continue;
-    }
-
-    const std::vector<std::string> fields = split_fields(line);
     if (c1 >= fields.size() || c2 >= fields.size()) {
       continue;
     }
@@ -569,6 +596,26 @@ CliOptions parse_args(int argc, char **argv) {
       continue;
     }
 
+    if (arg == "--influence") {
+      options.influence = true;
+      continue;
+    }
+    if (arg == "--predict" || arg == "--confidence") {
+      if (i + 1 >= argc) throw std::runtime_error(arg + " requires a number");
+      const double value = parse_number(argv[++i], arg);
+      if (arg == "--predict") {
+        options.predict = true;
+        options.regression = true;
+        options.predict_x = value;
+      } else {
+        if (!(value > 0 && value < 1)) {
+          throw std::runtime_error("--confidence must be between 0 and 1");
+        }
+        options.confidence_given = true;
+        options.confidence = value;
+      }
+      continue;
+    }
     if (arg == "--regression") {
       options.regression = true;
       continue;
@@ -866,9 +913,26 @@ CliOptions parse_args(int argc, char **argv) {
                   parse_stream(literal_stream, "command line"));
   }
 
+  if (options.confidence_given && !options.predict) {
+    throw std::runtime_error("--confidence requires --predict");
+  }
+  if (options.influence && (options.write_html || options.format == OutputFormat::Html ||
+                            options.regression || options.predict)) {
+    throw std::runtime_error("--influence runs alone in text, JSON or CSV format");
+  }
+  if ((options.predict || options.influence) && (!options.column || !options.column2 ||
+      !options.values.empty() || options.has_compare || options.correlate ||
+      options.spearman || options.cov || options.paired || options.mwu ||
+      options.ks || options.qq || options.kde || options.rolling || options.ema ||
+      options.robust_z || options.show_diff || options.show_cumsum ||
+      options.show_ranks || options.acf)) {
+    throw std::runtime_error("Prediction or influence requires --column and --column2 "
+                             "without other analysis modes");
+  }
+
   const bool need_two_cols =
       options.column2 > 0 &&
-      (options.correlate || options.regression || options.spearman ||
+      (options.influence || options.correlate || options.regression || options.spearman ||
        options.cov || options.mwu || options.ks || options.paired ||
        options.write_html || options.format == OutputFormat::Html);
 
@@ -951,6 +1015,7 @@ void print_json_number(std::ostream &os, double value, int precision) {
 }
 
 struct ExtraSummary {
+  const StatsPrediction *prediction = nullptr;
   bool use_trim = false;
   double trimmed_mean = 0.0;
   bool use_ci = false;
@@ -1587,36 +1652,112 @@ void print_series(const char *title, const char *value_name,
   }
 }
 
+std::vector<std::pair<std::string, double>> prediction_metrics(
+    const StatsPrediction &p) {
+  return {{"prediction_x", p.x}, {"estimate", p.estimate},
+          {"confidence", p.confidence}, {"residual_stddev", p.residual_stddev},
+          {"mean_ci_low", p.mean_low}, {"mean_ci_high", p.mean_high},
+          {"prediction_low", p.prediction_low}, {"prediction_high", p.prediction_high},
+          {"extrapolated", p.extrapolated}};
+}
+
+void print_influence(const CliOptions &options) {
+  const auto &x = options.values;
+  const auto &y = options.values_y;
+  const size_t n = x.size();
+  std::vector<StatsInfluence> rows(n);
+  StatsRobustLine robust{};
+  double slope = 0, intercept = 0;
+  if (n != y.size() ||
+      stats_influence(x.data(), y.data(), n, rows.data()) != STATS_OK ||
+      stats_linreg(x.data(), y.data(), n, &slope, &intercept, nullptr) != STATS_OK ||
+      stats_theil_sen(x.data(), y.data(), n, &robust) != STATS_OK) {
+    throw std::runtime_error("--influence needs at least three finite pairs with varying X");
+  }
+
+  const bool json = options.format == OutputFormat::Json;
+  const bool csv = options.format == OutputFormat::Csv;
+  auto number = [&](double v) {
+    if (json) print_json_number(std::cout, v, options.precision);
+    else print_number(std::cout, v, options.precision);
+  };
+  if (json) {
+    std::cout << "{\"n\":" << n << ",\"slope\":";
+    number(slope);
+    std::cout << ",\"intercept\":";
+    number(intercept);
+    std::cout << ",\"theil_sen\":{\"sample_size\":" << robust.slope_sample_size
+              << ",\"slopes\":" << robust.slope_count << ",\"slope\":";
+    number(robust.slope);
+    std::cout << ",\"intercept\":";
+    number(robust.intercept);
+    std::cout << "},\"pairs\":[\n";
+  } else if (csv) {
+    std::cout << "pair,x,y,leverage,residual,cooks_distance,deleted_slope,"
+                 "deleted_intercept,full_slope,theil_sen_slope,theil_sen_intercept,"
+                 "slope_sample_size\n";
+  } else {
+    std::cout << "OLS slope  ";
+    number(slope);
+    std::cout << "\nTheil–Sen slope (" << robust.slope_sample_size << "/" << n << " points)  ";
+    number(robust.slope);
+    std::cout << "\nPair\tX\tY\tLeverage\tResidual\tCook's D\tSlope without\tIntercept without\n";
+  }
+  for (size_t i = 0; i < n; ++i) {
+    const auto &row = rows[i];
+    if (json) std::cout << (i == 0 ? "" : ",\n") << "{\"pair\":";
+    std::cout << i + 1;
+    auto field = [&](const char *key, double value) {
+      if (json) std::cout << ",\"" << key << "\":";
+      else std::cout << (csv ? ',' : '\t');
+      number(value);
+    };
+    field("x", x[i]);
+    field("y", y[i]);
+    field("leverage", row.leverage);
+    field("residual", row.residual);
+    field("cooks_distance", row.cooks_distance);
+    field("deleted_slope", row.deleted_slope);
+    field("deleted_intercept", row.deleted_intercept);
+    if (csv) {
+      field("full_slope", slope);
+      field("theil_sen_slope", robust.slope);
+      field("theil_sen_intercept", robust.intercept);
+      std::cout << ',' << robust.slope_sample_size;
+    }
+    std::cout << (json ? '}' : '\n');
+  }
+  if (json) std::cout << "]}\n";
+}
+
 void print_regression(double slope, double intercept, double r2, size_t n,
-                      int precision, OutputFormat format) {
-  if (format == OutputFormat::Json) {
-    std::cout << "{\n  \"n\": " << n << ",\n  \"slope\": ";
-    print_json_number(std::cout, slope, precision);
-    std::cout << ",\n  \"intercept\": ";
-    print_json_number(std::cout, intercept, precision);
-    std::cout << ",\n  \"r2\": ";
-    print_json_number(std::cout, r2, precision);
-    std::cout << "\n}\n";
-    return;
+                      int precision, OutputFormat format,
+                      const StatsPrediction *prediction = nullptr) {
+  const bool json = format == OutputFormat::Json;
+  const bool csv = format == OutputFormat::Csv;
+  if (json) std::cout << "{\n  \"n\": " << n;
+  else if (csv) std::cout << "metric,value\nn," << n;
+  else std::cout << "Linear regression (OLS)\nn:               " << n;
+
+  auto metric = [&](const std::string &name, double value) {
+    if (json) {
+      std::cout << ",\n  \"" << name << "\": ";
+      print_json_number(std::cout, value, precision);
+    } else {
+      if (csv) std::cout << '\n' << name << ',';
+      else std::cout << '\n' << std::left << std::setw(20) << name + ':';
+      print_number(std::cout, value, precision);
+    }
+  };
+  metric("slope", slope);
+  metric("intercept", intercept);
+  metric(json || csv ? "r2" : "R²", r2);
+  if (prediction) {
+    for (const auto &entry : prediction_metrics(*prediction)) {
+      metric(entry.first, entry.second);
+    }
   }
-  if (format == OutputFormat::Csv) {
-    std::cout << "metric,value\nn," << n << "\nslope,";
-    print_number(std::cout, slope, precision);
-    std::cout << "\nintercept,";
-    print_number(std::cout, intercept, precision);
-    std::cout << "\nr2,";
-    print_number(std::cout, r2, precision);
-    std::cout << '\n';
-    return;
-  }
-  std::cout << "Linear regression (OLS)\n";
-  std::cout << "n:               " << n << '\n';
-  std::cout << "slope:           ";
-  print_number(std::cout, slope, precision);
-  std::cout << "\nintercept:       ";
-  print_number(std::cout, intercept, precision);
-  std::cout << "\nR²:              ";
-  print_number(std::cout, r2, precision);
+  if (json) std::cout << "\n}";
   std::cout << '\n';
 }
 
@@ -1918,7 +2059,7 @@ void write_html_report(std::ostream &out, const std::vector<double> &values,
          ".6rem;letter-spacing:.08em;text-transform:uppercase;}\n"
          "svg{width:100%;height:auto;border:1px solid #24302e;}\n"
          "</style>\n</head>\n<body>\n<main>\n"
-         "<p class=\"tag\">desk 2.0 · self-contained</p>\n"
+         "<p class=\"tag\">StatLab · self-contained</p>\n"
          "<h1>StatLab report</h1>\n<table>\n<thead><tr><th>metric</th>"
          "<th>value</th></tr></thead>\n<tbody>\n";
 
@@ -1961,6 +2102,17 @@ void write_html_report(std::ostream &out, const std::vector<double> &values,
       << "</figure>\n";
 
   if (values_y.size() >= 2 && values.size() >= 2) {
+    if (extra.prediction) {
+      const auto &p = *extra.prediction;
+      out << "<h2>Linear regression</h2><table><tbody>\n";
+      row("slope", format_fixed(p.slope, precision));
+      row("intercept", format_fixed(p.intercept, precision));
+      row("r2", format_fixed(p.r2, precision));
+      for (const auto &metric : prediction_metrics(p)) {
+        row(metric.first.c_str(), format_fixed(metric.second, precision));
+      }
+      out << "</tbody></table>\n";
+    }
     out << "<figure><figcaption>Scatter + OLS</figcaption>"
         << svg_scatter(values, values_y) << "</figure>\n";
   }
@@ -2191,6 +2343,11 @@ int main(int argc, char **argv) {
   try {
     const CliOptions options = parse_args(argc, argv);
 
+    if (options.influence) {
+      print_influence(options);
+      return 0;
+    }
+
     if (options.has_compare) {
       const StatsSummary a =
           require_summary(options.values, "primary dataset");
@@ -2394,9 +2551,24 @@ int main(int argc, char **argv) {
       return 0;
     }
 
+    StatsPrediction prediction{};
+    if (options.predict) {
+      const size_t n = paired_n(options.values, options.values_y);
+      if (stats_predict(options.values.data(), options.values_y.data(), n,
+                        options.predict_x, options.confidence, &prediction) != STATS_OK) {
+        throw std::runtime_error("Prediction requires at least three complete "
+                                 "pairs, varying x and finite results");
+      }
+      if (tables) {
+        print_regression(prediction.slope, prediction.intercept, prediction.r2,
+                         n, options.precision, options.format, &prediction);
+      }
+      if (!html_out) return 0;
+    }
+
     /* Paired analyses: correlation, Spearman, covariance, and/or regression. */
-    if (options.correlate || options.regression || options.spearman ||
-        options.cov) {
+    if (!options.predict && (options.correlate || options.regression ||
+                             options.spearman || options.cov)) {
       if (options.values_y.empty()) {
         throw std::runtime_error(
             "Two series required: use --correlate/--spearman/--cov <file>, "
@@ -2492,6 +2664,7 @@ int main(int argc, char **argv) {
     const StatsSummary summary = require_summary(options.values, nullptr);
 
     ExtraSummary extra;
+    if (options.predict) extra.prediction = &prediction;
     extra.use_trim = options.use_trim;
     if (options.use_trim) {
       const StatsStatus st = stats_trimmed_mean(
@@ -2649,7 +2822,7 @@ int main(int argc, char **argv) {
       extra.bootstrap_nboot = options.bootstrap_nboot;
     }
 
-    if (options.format != OutputFormat::Html) {
+    if (!options.predict && options.format != OutputFormat::Html) {
       print_summary(summary, options.format, options.precision, extra);
     }
 
@@ -2666,7 +2839,7 @@ int main(int argc, char **argv) {
         }
         write_html_report(html_file, options.values, options.values_y, summary,
                           extra, options.precision);
-        if (options.format != OutputFormat::Html) {
+        if (options.format == OutputFormat::Text) {
           std::cout << "Wrote StatLab HTML report: " << options.html_path
                     << '\n';
         }

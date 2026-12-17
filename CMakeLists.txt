@@ -142,3 +142,26 @@ set_tests_properties(cli_ks PROPERTIES PASS_REGULAR_EXPRESSION "ks_d,0.6000")
 set_tests_properties(cli_paired PROPERTIES PASS_REGULAR_EXPRESSION "paired_t,-4.2426")
 
 install(TARGETS statlab stats_core)
+
+set(PREDICT_ARGS --column 2 --column2 3 --skip-header --file
+    ${PROJECT_SOURCE_DIR}/examples/measurements.csv --predict 2.5)
+add_test(NAME cli_predict COMMAND statlab ${PREDICT_ARGS} --format json)
+set_tests_properties(cli_predict PROPERTIES PASS_REGULAR_EXPRESSION
+  "\"n\": 4.*\"estimate\": 5.0000.*\"mean_ci_low\": 1.9576.*\"prediction_high\": 11.8031")
+add_test(NAME cli_predict_csv COMMAND statlab ${PREDICT_ARGS} --format csv --confidence 0.90)
+set_tests_properties(cli_predict_csv PROPERTIES PASS_REGULAR_EXPRESSION
+  "confidence,0.9000.*mean_ci_low,2.9353")
+add_test(NAME cli_predict_html COMMAND statlab ${PREDICT_ARGS} --format html)
+set_tests_properties(cli_predict_html PROPERTIES PASS_REGULAR_EXPRESSION
+  "prediction_high</td><td>11.8031")
+add_test(NAME cli_predict_invalid COMMAND statlab ${PREDICT_ARGS} --confidence 1)
+set_tests_properties(cli_predict_invalid PROPERTIES WILL_FAIL TRUE)
+
+add_test(NAME cli_influence COMMAND statlab --column 1 --column2 2 --skip-header
+         --file ${PROJECT_SOURCE_DIR}/web/cohorts.csv --influence --format json)
+set_tests_properties(cli_influence PROPERTIES PASS_REGULAR_EXPRESSION
+  "\"n\":25.*\"slope\":0.7741.*\"slope\":-1.3681.*\"pair\":25.*\"cooks_distance\":14.9913.*\"deleted_slope\":-1.5127")
+add_test(NAME cli_influence_csv COMMAND statlab --column 2 --column2 3 --skip-header
+         --file ${PROJECT_SOURCE_DIR}/examples/measurements.csv --influence --format csv)
+set_tests_properties(cli_influence_csv PROPERTIES PASS_REGULAR_EXPRESSION
+  "cooks_distance.*1,1.0000,3.0000,0.7000,1.0000,1.9444,3.0000")

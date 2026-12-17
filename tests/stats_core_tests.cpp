@@ -967,6 +967,99 @@ int main() {
     CHECK(close_to(stats_normal_pdf(1.0, 0.0, -2.0), 0.0));
   }
 
+  /* erfc keeps the p-value for well-separated samples above zero. */
+  {
+    std::vector<double> x(100, 1.0), y(100, 2.0);
+    double p = 0.0;
+    CHECK(stats_mannwhitney(x.data(), x.size(), y.data(), y.size(), nullptr,
+                            &p) == STATS_OK);
+    CHECK(p > 0 && p < 1e-40);
+  }
+
+  /* Residuals [1,-1,-1,1], SSE = 4, df = 2, h(mean x) = 1/4.
+     t(0.975,2) = 4.30265273. Bounds use sqrt(2*h), sqrt(2*(1+h)). */
+  {
+    const double x[] = {1, 2, 3, 4};
+    const double y[] = {3, 3, 5, 9};
+    const double constant[] = {3, 3, 3, 3};
+    const double bad[] = {3, NAN, 3, 3};
+    StatsPrediction fit{};
+    CHECK(stats_predict(x, y, 4, 2.5, 0.95, &fit) == STATS_OK);
+    CHECK(close_to(fit.estimate, 5));
+    CHECK(close_to(fit.slope, 2));
+    CHECK(close_to(fit.intercept, 0));
+    CHECK(close_to(fit.r2, 5.0 / 6.0));
+    CHECK(close_to(fit.residual_stddev, std::sqrt(2.0)));
+    CHECK(close_to(fit.mean_low, 1.95756508));
+    CHECK(close_to(fit.mean_high, 8.04243492));
+    CHECK(close_to(fit.prediction_low, -1.80309130));
+    CHECK(close_to(fit.prediction_high, 11.80309130));
+    CHECK(fit.extrapolated == 0);
+    CHECK(stats_predict(x, y, 4, -1, 0.95, &fit) == STATS_OK);
+    CHECK(fit.extrapolated == 1);
+    CHECK(fit.estimate - fit.mean_low > 3.042435);
+    CHECK(stats_predict(x, constant, 4, 4, 0.99, &fit) == STATS_OK);
+    CHECK(close_to(fit.mean_low, 3));
+    CHECK(close_to(fit.prediction_high, 3));
+    CHECK(fit.extrapolated == 0);
+    CHECK(stats_predict(x, y, 2, 0, 0.95, &fit) == STATS_ERR_INVALID);
+    CHECK(stats_predict(x, y, 0, 0, 0.95, &fit) == STATS_ERR_EMPTY);
+    CHECK(stats_predict(x, y, 4, 0, 0.95, nullptr) == STATS_ERR_NULL);
+    CHECK(stats_predict(nullptr, y, 4, 0, 0.95, &fit) == STATS_ERR_NULL);
+    CHECK(stats_predict(x, y, 4, NAN, 0.95, &fit) == STATS_ERR_INVALID);
+    CHECK(stats_predict(x, y, 4, 0, 1, &fit) == STATS_ERR_INVALID);
+    CHECK(stats_predict(x, bad, 4, 0, 0.95, &fit) == STATS_ERR_INVALID);
+    CHECK(stats_predict(constant, y, 4, 0, 0.95, &fit) == STATS_ERR_INVALID);
+    CHECK(close_to(fit.mean_low, 3)); /* Previous result survives failed calls */
+    CHECK(stats_t_critical(0.99999, 1) > 60000);
+    CHECK(close_to(stats_t_critical(0.90, 1e7), 1.644853627));
+  }
+
+  /* Deletion formula against actual refits. For row 1, h = 0.70, e = 1,
+     MSE = 2, so Cook's D = 0.70 / (4 * 0.30^2). */
+  {
+    const double x[] = {1, 2, 3, 4}, y[] = {3, 3, 5, 9};
+    StatsInfluence rows[4];
+    CHECK(stats_influence(x, y, 4, rows) == STATS_OK);
+    CHECK(close_to(rows[0].leverage, 0.70));
+    CHECK(close_to(rows[0].residual, 1));
+    CHECK(close_to(rows[0].cooks_distance, 35.0 / 18.0));
+    for (size_t i = 0; i < 4; ++i) {
+      std::vector<double> a, b;
+      for (size_t j = 0; j < 4; ++j) {
+        if (i != j) { a.push_back(x[j]); b.push_back(y[j]); }
+      }
+      double slope, intercept;
+      CHECK(stats_linreg(a.data(), b.data(), a.size(), &slope, &intercept, nullptr) == STATS_OK);
+      CHECK(close_to(rows[i].deleted_slope, slope));
+      CHECK(close_to(rows[i].deleted_intercept, intercept));
+    }
+    StatsRobustLine robust{};
+    CHECK(stats_theil_sen(x, y, 4, &robust) == STATS_OK);
+    CHECK(close_to(robust.slope, 2));
+    CHECK(close_to(robust.intercept, 0));
+    CHECK(robust.slope_sample_size == 4 && robust.slope_count == 6);
+    const double tie[] = {1, 1, 1, 4};
+    CHECK(stats_influence(tie, y, 4, rows) == STATS_OK);
+    CHECK(std::isnan(rows[3].cooks_distance));
+    CHECK(std::isnan(rows[3].deleted_slope));
+    CHECK(stats_theil_sen(tie, y, 4, &robust) == STATS_OK);
+    CHECK(robust.slope_count == 3);
+    CHECK(stats_influence(x, x, 4, rows) == STATS_OK);
+    CHECK(std::isnan(rows[0].cooks_distance));
+    CHECK(stats_influence(x, y, 2, rows) == STATS_ERR_INVALID);
+    CHECK(stats_influence(x, y, 4, nullptr) == STATS_ERR_NULL);
+    CHECK(stats_theil_sen(x, y, 4, nullptr) == STATS_ERR_NULL);
+    CHECK(stats_theil_sen(x, y, 0, &robust) == STATS_ERR_EMPTY);
+    CHECK(stats_theil_sen(tie, y, 3, &robust) == STATS_ERR_INVALID);
+    std::vector<double> large(500);
+    for (size_t i = 0; i < large.size(); ++i) large[i] = 500 - i;
+    CHECK(stats_theil_sen(large.data(), large.data(), large.size(), &robust) == STATS_OK);
+    CHECK(close_to(robust.slope, 1));
+    CHECK(robust.slope_sample_size == 384);
+    CHECK(robust.slope_count == 384 * 383 / 2);
+  }
+
   if (failures != 0) {
     std::cerr << failures << " check(s) failed\n";
     return 1;

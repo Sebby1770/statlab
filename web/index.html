@@ -1,189 +1,391 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>StatLab — night desk</title>
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>StatLab · Statistics studio</title>
     <meta
       name="description"
-      content="StatLab studio: drop a CSV, paste numbers, inspect every numeric channel, and read the bench — histogram with a normal overlay, KDE, box, Q-Q, ECDF, ACF, scatter, residuals, bootstrap means — all in the browser."
+      content="Explore local CSV files with interactive regression, prediction intervals, distribution plots and exportable statistics."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Syne:wght@700;800&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./studio.css" />
   </head>
   <body>
-    <a class="skip-link" href="#bench">Skip to bench</a>
+    <a class="skip" href="#studio">Skip to analysis</a>
     <header class="mast">
-      <div>
-        <p class="desk-meta" style="text-align: left; margin: 0 0 0.4rem">
-          <strong>STATLAB 2.2</strong> laboratory desk
-        </p>
-        <h1 class="wordmark">Stat<span>Lab</span></h1>
-        <p class="lede">
-          A local statistics instrument. Drop a CSV on the blotter, paste a
-          column of numbers, click a channel, and watch the traces —
-          histogram (with a normal overlay), density, box, Q–Q, ECDF, ACF,
-          residuals, bootstrap means, and a two-channel scatter with the OLS
-          line. Hover a plot to read coordinates. Nothing leaves the browser.
-        </p>
-      </div>
-      <div class="mast-side">
-        <button type="button" class="ghost" id="theme-toggle" aria-pressed="false">
-          Daylight
+      <div class="brand"><img src="./favicon.svg" width="32" height="32" alt="" />StatLab</div>
+      <nav aria-label="Analysis views">
+        <button data-view="stress"><i data-icon="stress"></i>Stress test</button>
+        <button data-view="regression"><i data-icon="regression"></i>Regression</button>
+        <button data-view="distribution"><i data-icon="distribution"></i>Distribution</button>
+        <button data-view="data"><i data-icon="data"></i>Data</button>
+      </nav>
+      <div class="actions">
+        <button
+          class="icon"
+          id="theme"
+          title="Toggle theme (D)"
+          aria-label="Dark theme"
+          aria-pressed="false"
+        >
+          <i data-icon="moon"></i>
         </button>
-        <p class="desk-meta">
-          <strong>DESK LIVE</strong>
-          Syne / Plex · copper on ink<br />
-          keys: S sample · E export · D daylight
-        </p>
+        <button id="import">
+          <i data-icon="import"></i>Import<span class="desktop"> data</span>
+        </button>
+        <button class="primary" id="export" disabled aria-haspopup="dialog">
+          <i data-icon="download"></i>Export
+        </button>
       </div>
     </header>
-
-    <main id="bench">
-      <div class="toolbar">
-        <section class="plate panel" aria-labelledby="load-heading" id="blotter">
-          <h2 id="load-heading">Load</h2>
-          <div class="row">
-            <label for="file">CSV file</label>
-            <input id="file" type="file" accept=".csv,text/csv,text/plain" />
-            <button type="button" class="primary" id="sample">
-              Load bench sample
-            </button>
-            <span class="file-name" id="file-name">phosphor bench sample</span>
-          </div>
-          <label for="paste">Paste numbers</label>
-          <textarea
-            id="paste"
-            rows="3"
-            spellcheck="false"
-            placeholder="4.2, 5.1  5.0  7.8 — commas, spaces, or newlines. CSV with headers is fine too."
-          ></textarea>
-          <div class="row" style="margin-top: 0.65rem">
-            <button type="button" class="ghost" id="ingest">Ingest paste</button>
-            <span class="note" style="margin: 0">Drop a CSV anywhere on this page.</span>
-          </div>
-          <p class="note">
-            Numeric columns are detected automatically. Non-numeric cells are
-            skipped. First row is treated as a header unless every cell is a
-            number.
-          </p>
-        </section>
-
-        <section class="plate panel" aria-labelledby="channel-heading">
-          <h2 id="channel-heading">Channels</h2>
-          <div class="row">
-            <label for="col-a">Primary</label>
-            <select id="col-a"></select>
-            <label for="col-b">Second (optional)</label>
-            <select id="col-b"></select>
-          </div>
-          <div class="row" style="margin-top: 0.75rem">
-            <button type="button" class="phosphor" id="export-json">
-              Export JSON
-            </button>
-            <button type="button" class="ghost" id="export-html">
-              Printable snapshot
-            </button>
-            <button type="button" class="ghost" id="copy-md">
-              Copy markdown
-            </button>
-            <button type="button" class="toggle ghost" id="drop-outliers" aria-pressed="false">
-              Drop outliers
-            </button>
-            <button type="button" class="toggle ghost" id="log10" aria-pressed="false">
-              Log10
-            </button>
-          </div>
-          <p class="status" id="status" role="status"></p>
-        </section>
-      </div>
-
-      <section class="plate panel" aria-labelledby="columns-heading">
-        <h2 id="columns-heading">Column overview</h2>
-        <div class="table-wrap">
-          <table class="columns" id="columns">
-            <thead>
-              <tr>
-                <th>column</th>
-                <th>n</th>
-                <th>mean</th>
-                <th>median</th>
-                <th>s</th>
-                <th>outliers</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
+    <div class="workspace">
+      <aside>
+        <div class="group">
+          <h2>Dataset</h2>
+          <button id="source" aria-haspopup="dialog">
+            <i data-icon="file"></i>
+            <span><strong id="filename">Loading…</strong><small id="size"></small></span>
+            <i data-icon="expand"></i>
+          </button>
         </div>
-        <p class="note">Click a row to park it on the primary channel.</p>
-      </section>
-
-      <section aria-labelledby="metrics-heading">
-        <h2 id="metrics-heading" class="section-kicker">Instruments</h2>
-        <dl class="metrics" id="metrics"></dl>
-      </section>
-
-      <section class="plate panel outliers-panel" aria-labelledby="outliers-heading">
-        <h2 id="outliers-heading">Outliers</h2>
-        <p class="note" id="outlier-note">
-          Tukey fences · values strictly outside [Q1 − 1.5 IQR, Q3 + 1.5 IQR],
-          up to 20 shown.
-        </p>
-        <ol class="outlier-list" id="outliers"></ol>
-      </section>
-
-      <section class="charts" aria-label="Plots">
-        <figure class="plate" tabindex="0">
-          <figcaption><span>Histogram</span><span class="readout" data-default="counts · N(μ,s)">counts · N(μ,s)</span></figcaption>
-          <canvas id="chart-hist" data-height="220" aria-label="Histogram of the primary channel"></canvas>
-        </figure>
-        <figure class="plate" tabindex="0">
-          <figcaption><span>KDE</span><span class="readout" data-default="Scott bandwidth">Scott bandwidth</span></figcaption>
-          <canvas id="chart-kde" data-height="220" aria-label="Kernel density estimate"></canvas>
-        </figure>
-        <figure class="plate" tabindex="0">
-          <figcaption><span>Box</span><span>Tukey fences</span></figcaption>
-          <canvas id="chart-box" data-height="180" aria-label="Box plot"></canvas>
-        </figure>
-        <figure class="plate" tabindex="0">
-          <figcaption><span>Normal Q–Q</span><span>Blom positions</span></figcaption>
-          <canvas id="chart-qq" data-height="180" aria-label="Normal quantile-quantile plot"></canvas>
-        </figure>
-        <figure class="plate" tabindex="0">
-          <figcaption><span>ECDF</span><span class="readout" data-default="Fₙ(x)">Fₙ(x)</span></figcaption>
-          <canvas id="chart-ecdf" data-height="220" aria-label="Empirical cumulative distribution"></canvas>
-        </figure>
-        <figure class="plate" tabindex="0">
-          <figcaption><span>ACF</span><span>lags 0–20</span></figcaption>
-          <canvas id="chart-acf" data-height="220" aria-label="Autocorrelation stem plot"></canvas>
-        </figure>
-        <figure class="plate wide" tabindex="0">
-          <figcaption><span>Scatter + OLS</span><span class="readout" data-default="joint field">joint field</span></figcaption>
-          <canvas id="chart-scatter" data-height="280" aria-label="Scatter plot with ordinary least squares line"></canvas>
-        </figure>
-        <figure class="plate wide" tabindex="0">
-          <figcaption><span>Residuals</span><span class="readout" data-default="y − ŷ vs x">y − ŷ vs x</span></figcaption>
-          <canvas id="chart-residual" data-height="220" aria-label="Residual plot of y minus fitted values versus x"></canvas>
-        </figure>
-        <figure class="plate wide" tabindex="0">
-          <figcaption><span>Bootstrap means</span><span class="readout" data-default="800 · seed 1">800 · seed 1</span></figcaption>
-          <canvas id="chart-boot" data-height="220" aria-label="Histogram of 800 bootstrap means"></canvas>
-        </figure>
-      </section>
-
-      <section class="compare" id="compare" aria-label="Two-channel comparison"></section>
-    </main>
-
-    <footer>
-      StatLab 2.2 — C17 engine, C++17 CLI, and this desk. MIT licensed.
-      Serve with <code>python3 -m http.server</code> from <code>web/</code>.
-    </footer>
+        <div class="group">
+          <div class="bar">
+            <h2>Variables</h2>
+            <button class="icon" id="swap" aria-label="Swap variables" title="Swap variables">
+              <i data-icon="swap"></i>
+            </button>
+          </div>
+          <div class="variables">
+            <label
+              ><span class="field"><b>X</b> Predictor</span
+              ><select id="col-a"></select
+            ></label>
+            <label
+              ><span class="field"><b>Y</b> Response</span
+              ><select id="col-b"></select
+            ></label>
+          </div>
+        </div>
+        <div class="group">
+          <h2>Transform X</h2>
+          <label class="switch"
+            >Remove outliers<input id="drop" type="checkbox" role="switch"
+          /></label>
+          <label class="switch">Log₁₀ scale<input id="log" type="checkbox" role="switch" /></label>
+          <p id="working-note"></p>
+        </div>
+        <div class="group bottom">
+          <span class="local"><i data-icon="lock"></i>Processed locally</span>
+          <small>Files stay in this browser.</small>
+        </div>
+      </aside>
+      <main id="studio">
+        <div class="top bar">
+          <h1 id="title">Linear regression</h1>
+          <button id="launch-demo" hidden><i data-icon="stress"></i>Try cohort demo</button>
+          <small id="demo-tag" hidden>Synthetic example</small>
+          <label id="level"
+            >Confidence
+            <select id="confidence">
+              <option>90%</option>
+              <option selected>95%</option>
+              <option>99%</option>
+            </select></label
+          >
+        </div>
+        <p class="notice" id="empty" hidden></p>
+        <div id="stress" class="view" hidden>
+          <div class="stress-grid">
+            <section class="panel sensitivity">
+              <div class="bar">
+                <h2 id="stress-title"></h2>
+                <button id="restore"></button>
+              </div>
+              <p id="stress-caption"></p>
+              <div class="key">
+                <span>All rows</span>
+                <span id="held-key"></span>
+                <span id="robust-key">Theil–Sen</span>
+              </div>
+              <figure>
+                <canvas
+                  id="comparison"
+                  aria-label="Click an observation to hold it out of the fit"
+                ></canvas>
+              </figure>
+              <p class="hint">
+                <i data-icon="pointer"></i> Select a point to hold it out. The source data stays
+                intact.
+              </p>
+            </section>
+            <section class="panel forecast">
+              <h2>Forecast test</h2>
+              <div class="bar">
+                <label for="forecast-x" id="forecast-label">Predict at X</label>
+                <input id="forecast-x" type="number" step="any" />
+              </div>
+              <input id="forecast-slider" type="range" step="any" aria-label="Forecast X" />
+              <div class="bar">
+                <label for="goal">Target Y</label>
+                <input type="number" step="any" id="goal" />
+              </div>
+              <dl id="forecasts"></dl>
+              <div id="verdict" aria-live="polite"></div>
+              <p id="limits"></p>
+              <div id="sweep">
+                <div class="bar">
+                  <strong>Target sensitivity</strong>
+                  <button id="jump" class="link">Jump to peak</button>
+                </div>
+                <svg
+                  id="profile"
+                  viewBox="0 0 303 46"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label="Target changes across the observed X range"
+                ></svg>
+                <small id="peak"></small>
+              </div>
+            </section>
+          </div>
+          <section class="panel">
+            <div class="bar influence-heading">
+              <h2>Row influence</h2>
+              <label><input id="flips" type="checkbox" /> Target changes only</label>
+              <button id="download-influence"><i data-icon="download"></i>Diagnostics CSV</button>
+            </div>
+            <p>
+              Each row shows a separate fit with that observation held out. Cook’s distance measures
+              how much the fitted line moves.
+            </p>
+            <div class="table">
+              <table id="influence-table">
+                <thead>
+                  <tr>
+                    <th>Hold out</th>
+                    <th>Cook’s D</th>
+                    <th>Leverage</th>
+                    <th>Residual</th>
+                    <th>New slope</th>
+                    <th>Forecast</th>
+                    <th>Target</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="bar pagination">
+              <button id="influence-prev">Previous</button><span id="influence-page"></span
+              ><button id="influence-next">Next</button>
+            </div>
+            <details>
+              <summary>How to interpret the test</summary>
+              <p>
+                Leverage measures how far a predictor lies from the center of X. A large residual at
+                high leverage can shift the entire line. Investigate influential observations before
+                deciding whether they belong in a model.
+              </p>
+              <p>
+                The Theil–Sen reference uses the median of pairwise slopes on the full dataset,
+                skipping tied X values. Above 384 pairs, slopes use 384 evenly spaced ranks sorted
+                by X then Y. The intercept always uses all rows.
+              </p>
+              <p>
+                The profile compares the target decision at 101 evenly spaced X values across the
+                observed range. Jump to peak picks the first grid position with the most changes.
+                Some refits may extrapolate. The target is met when predicted Y equals or exceeds
+                it. The count of changes measures sensitivity to individual rows. It does not
+                estimate the probability of meeting the target. Relationships here are
+                observational.
+              </p>
+            </details>
+          </section>
+        </div>
+        <div id="regression" class="view" hidden>
+          <section class="panel main-chart">
+            <dl class="metrics" id="fit"></dl>
+            <div class="bar chart-tools">
+              <div class="legend">
+                <span>Observations</span><span>OLS fit</span
+                ><span id="band-label">95% prediction interval</span>
+              </div>
+              <button
+                id="save-plot"
+                class="icon"
+                aria-label="Save plot as PNG"
+                title="Save plot as PNG"
+              >
+                <i data-icon="download"></i>
+              </button>
+            </div>
+            <figure>
+              <canvas id="scatter" aria-label="Scatter plot with least squares line"></canvas>
+            </figure>
+          </section>
+          <section class="panel prediction">
+            <div>
+              <div class="bar">
+                <label for="value" id="value-label">Predict at X</label
+                ><input type="number" id="value" step="any" />
+              </div>
+              <input type="range" aria-label="Prediction point" id="slider" step="any" />
+              <div class="bar ends"><span id="min"></span><span id="max"></span></div>
+            </div>
+            <div id="estimate" aria-live="polite"></div>
+            <dl id="ranges"></dl>
+          </section>
+          <div class="grid">
+            <figure class="panel">
+              <figcaption>Residuals <small>Observed − fitted</small></figcaption>
+              <canvas id="residual"></canvas>
+            </figure>
+            <section class="panel">
+              <h2>Paired analysis</h2>
+              <dl id="pairs" class="stats"></dl>
+              <p>Use the paired t-test only for matched values measured in the same units.</p>
+            </section>
+          </div>
+        </div>
+        <div id="distribution" class="view" hidden>
+          <section class="panel main-chart">
+            <dl class="metrics" id="summary"></dl>
+            <div class="bar chart-tools">
+              <div class="legend">
+                <span id="hist-label"></span><span id="normal-label">Normal curve</span
+                ><span id="overlay-label" hidden></span>
+              </div>
+              <label class="overlay"><input id="overlay" type="checkbox" />Overlay Y</label>
+            </div>
+            <figure>
+              <canvas id="hist" aria-label="Histogram and fitted normal density"></canvas>
+            </figure>
+          </section>
+          <div class="grid">
+            <section class="panel">
+              <h2>Descriptive statistics</h2>
+              <dl class="stats" id="details"></dl>
+            </section>
+            <figure class="panel">
+              <figcaption>Box plot <small>Tukey fences</small></figcaption>
+              <canvas id="box"></canvas>
+              <p id="outliers"></p>
+            </figure>
+            <figure class="panel">
+              <figcaption>Density <small>Gaussian kernel</small></figcaption>
+              <canvas id="density"></canvas>
+            </figure>
+            <figure class="panel">
+              <figcaption>Normal Q–Q <small>Blom positions</small></figcaption>
+              <canvas id="qq"></canvas>
+            </figure>
+            <figure class="panel">
+              <figcaption>Empirical CDF <small>Proportion ≤ X</small></figcaption>
+              <canvas id="ecdf"></canvas>
+            </figure>
+            <figure class="panel">
+              <figcaption>Autocorrelation <small>By lag</small></figcaption>
+              <canvas id="acf"></canvas>
+            </figure>
+            <figure class="panel">
+              <figcaption>Bootstrap means <small>800 samples · seed 1</small></figcaption>
+              <canvas id="boot"></canvas>
+              <p id="boot-note"></p>
+            </figure>
+            <section class="panel">
+              <h2>Independent samples</h2>
+              <dl class="stats" id="independent"></dl>
+              <p>
+                Uses all available transformed X and raw Y values. Compare samples with matching
+                units.
+              </p>
+            </section>
+          </div>
+        </div>
+        <div id="data" class="view" hidden>
+          <section class="panel">
+            <h2>Numeric columns</h2>
+            <div class="table">
+              <table id="columns">
+                <thead>
+                  <tr>
+                    <th>Column</th>
+                    <th>Valid</th>
+                    <th>Missing</th>
+                    <th>Mean</th>
+                    <th>Median</th>
+                    <th>Std. dev.</th>
+                    <th>Outliers</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p>Select a column to use it as X. Statistics use the original data.</p>
+          </section>
+          <section class="panel">
+            <div class="bar records">
+              <h2>Source rows</h2>
+              <label><input id="excluded" type="checkbox" />Excluded rows only</label>
+            </div>
+            <div class="table">
+              <table id="rows">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="bar pagination">
+              <button id="prev">Previous</button><span id="page"></span
+              ><button id="next">Next</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <dialog id="load" aria-labelledby="load-title">
+      <div class="bar">
+        <h2 id="load-title">Import data</h2>
+        <button class="icon close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <button id="browse">
+        <i data-icon="import"></i>Choose a file or drop it here<small>CSV, TSV or plain text</small>
+      </button>
+      <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden />
+      <label for="paste">Paste numbers or a table</label>
+      <textarea
+        rows="4"
+        id="paste"
+        spellcheck="false"
+        placeholder="Hours, Output&#10;2.5, 8.1&#10;4.0, 12.9"
+      ></textarea>
+      <div class="bar">
+        <label><input type="checkbox" id="remember" />Remember locally</label
+        ><button class="primary" id="ingest">Use pasted data</button>
+      </div>
+      <button id="forget" class="link" hidden>Clear saved data</button>
+      <p id="error" role="alert"></p>
+      <h3>Example datasets</h3>
+      <div class="bar samples">
+        <button id="cohorts"><i data-icon="stress"></i>Cohorts</button>
+        <button id="solar"><i data-icon="sun"></i>Solar output</button>
+        <button id="bench"><i data-icon="regression"></i>Phosphor test</button>
+      </div>
+      <p>
+        All examples are synthetic. The first row is a header when it has no numbers. Data stays in
+        this browser.
+      </p>
+    </dialog>
+    <dialog id="save" aria-labelledby="save-title">
+      <div class="bar">
+        <h2 id="save-title">Export analysis</h2>
+        <button class="icon close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <button id="html"><i data-icon="file"></i>Printable HTML report</button>
+      <button id="json"><i data-icon="code"></i>Analysis JSON</button>
+      <button id="csv"><i data-icon="data"></i>Working data CSV</button>
+      <button id="markdown"><i data-icon="copy"></i>Copy Markdown summary</button>
+    </dialog>
+    <div id="status" role="status"></div>
     <script type="module" src="./studio.js"></script>
   </body>
 </html>

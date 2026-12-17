@@ -118,6 +118,55 @@ StatsStatus stats_correlation(const double *x, const double *y, size_t n,
 StatsStatus stats_linreg(const double *x, const double *y, size_t n,
                          double *slope, double *intercept, double *r2);
 
+typedef struct StatsPrediction {
+  double slope, intercept, r2;
+  double x, estimate, confidence;
+  double residual_stddev; /* sqrt(sum(residual^2) / (n - 2)) */
+  double mean_low, mean_high;
+  double prediction_low, prediction_high;
+  int extrapolated; /* nonzero outside the observed x range */
+} StatsPrediction;
+
+/**
+ * Ordinary least squares with two pointwise Student-t intervals at x0:
+ * the confidence interval for E[Y | x0] and the prediction interval for
+ * a new observation. Assumes independent normal errors of constant variance.
+ * Finite complete pairs only. A perfect fit gives zero-width intervals.
+ * Returns STATS_ERR_NULL for missing arrays or output, STATS_ERR_EMPTY for
+ * zero pairs, STATS_ERR_INVALID for n < 3, constant x, nonfinite inputs or
+ * results, or confidence outside (0,1). On failure *out is unchanged.
+ */
+StatsStatus stats_predict(const double *x, const double *y, size_t n,
+                          double x0, double confidence, StatsPrediction *out);
+
+typedef struct StatsInfluence {
+  double leverage, residual, cooks_distance;
+  double deleted_slope, deleted_intercept;
+} StatsInfluence;
+
+/**
+ * OLS case-deletion diagnostics in O(n). Pass n finite, aligned pairs
+ * (n >= 3, varying X) and an output array of n elements in original order.
+ * Deleted coefficients are NaN when 1-h <= 1e-12. Cook's distance is also
+ * NaN on a perfect fit, where the error variance is zero.
+ */
+StatsStatus stats_influence(const double *x, const double *y, size_t n,
+                            StatsInfluence *rows);
+
+typedef struct StatsRobustLine {
+  double slope, intercept;
+  size_t slope_sample_size, slope_count;
+} StatsRobustLine;
+
+/**
+ * Theil–Sen slope from all nonvertical pairwise slopes for n <= 384.
+ * For larger n, use 384 equally spaced ranks after sorting by (x,y).
+ * Intercept is always median(y - slope*x) across all n observations.
+ * Requires n >= 2 finite aligned pairs with varying X.
+ */
+StatsStatus stats_theil_sen(const double *x, const double *y, size_t n,
+                            StatsRobustLine *out);
+
 /**
  * Trimmed mean: sort a copy, drop the same fraction from each tail, average
  * the remainder. trim_fraction is in [0, 0.5). The number trimmed from each
@@ -233,8 +282,8 @@ double stats_t_cdf(double t, double df);
 /**
  * Two-sided Student-t critical value: the t with P(-t < T < t) == conf.
  * conf must be in (0, 1) and df > 0; returns NAN otherwise.
- * Computed by bisecting the t CDF (regularized incomplete beta), so it is
- * exact to double precision rather than a table lookup or approximation.
+ * Bisects the t tail (regularized incomplete beta) for df <= 1e6.
+ * For larger df the normal limit is used.
  */
 double stats_t_critical(double conf, double df);
 

@@ -1,12 +1,56 @@
 # StatLab
 
-StatLab is a compact statistics workshop: a **C17** engine, a **C++17** CLI
-named `statlab`, and a zero-backend **web studio**. Version **2.2.0**.
+StatLab combines a **C17** engine, a **C++17** CLI and a **browser studio**
+that works on local data.
 
 Studio: [https://sebby1770.github.io/statlab/](https://sebby1770.github.io/statlab/)
 
-The reusable library keeps the `stats_*` C API. The command-line tool,
-docs, and desktop-in-the-browser are StatLab.
+Try the [browser studio locally](#web-studio), or run a
+[prediction from the command line](#regression-and-prediction). Both use
+the same paired observations and pointwise interval definitions.
+
+![Holding out the guided pilot changes the retention forecast at eleven minutes](docs/stress-test.png)
+
+## Can one cohort change a launch decision?
+
+Open **Stress test** to explore 25 synthetic launch cohorts. At 11 minutes
+of onboarding, the full linear model predicts 64.00% retention, clearing a
+60% target. Holding out the guided pilot drops that estimate to 56.54% and
+reverses the slope. A robust Theil–Sen line gives 57.52% on the full sample.
+
+1. Use **Restore row 25**, then select any point or table row to leave it out.
+   Each scenario starts with all complete pairs. The source stays unchanged.
+2. Move the forecast slider or type a target. **Jump to peak** finds the
+   first of 101 evenly spaced X values with the most target changes. At the
+   default target the peak is 5.803 minutes, where 14 of 25 refits change
+   the result. **Target changes only** lists the affected rows.
+3. Download **Diagnostics CSV** for original row IDs, leverage, residuals,
+   Cook’s distance, deleted slopes, predictions and extrapolation flags.
+   JSON includes the sensitivity profile. HTML captures the chart and the
+   selected comparison. After importing a table, choose **Stress test** to
+   repeat this analysis on your own data.
+
+This measures sensitivity to individual observations. It cannot establish
+causation or the probability of reaching the target. An unusual cohort
+may be valid and worth modelling separately. A deletion with negligible
+remaining X variation is marked unavailable and excluded from the count.
+
+The C library computes all single-deletion coefficients and Cook’s distances
+in linear time after computing the centered moments. The Theil–Sen reference
+takes the median of all nonvertical pairwise slopes through 384 complete
+pairs. Above this limit it estimates the slope from 384 equally spaced
+ranks sorted by X then Y. Its intercept always uses all observations.
+The browser applies the same rules. The sensitivity scan finds each line’s
+target crossing via binary search over the grid.
+
+```sh
+./build/statlab --influence --column 1 --column2 2 --skip-header \
+  --file web/cohorts.csv --format json
+```
+
+The CLI numbers complete pairs from one after filtering missing values.
+The browser retains the original data row numbers. Text, JSON and CSV
+outputs include robust slope sample size so approximate fits can be identified.
 
 ## Features
 
@@ -16,15 +60,15 @@ docs, and desktop-in-the-browser are StatLab.
   harmonic means, Student-*t* CI, Jarque–Bera, …)
 - Bivariate analysis: Pearson, Spearman, covariance, OLS, two-sample *t*,
   paired *t*, two-sample KS, Mann–Whitney U
+- OLS predictions with configurable confidence and prediction intervals
 - Series helpers: moving average, EMA, ACF / ACF series, ECDF, ranks, diffs,
   robust z-scores
 - Bootstrap percentile CI for the mean (deterministic xorshift64)
 - Gaussian KDE (Scott bandwidth) and normal Q–Q (Blom positions)
 - ASCII histogram / boxplot, plus SVG in the HTML report
 - Multi-column CSV (`--column`, `--column2`, `--skip-header`)
-- Web studio: drop a CSV, paste numbers, column overview, outlier list,
-  histogram (normal overlay + hover readout), ECDF / ACF / residuals /
-  bootstrap-mean charts, log10 and drop-outliers working copy, daylight desk
+- Interactive regression, distribution and source data views with local CSV
+  import, outlier filtering, logarithmic transforms, and downloadable reports
 - CMake + CTest, Node tests for the JS port, GitHub Actions on Ubuntu
 
 ## Build
@@ -59,6 +103,34 @@ printf "1,2,3,4,5" | ./build/statlab --format csv
 Existing flags from Hybrid Stats Lab still work; they now live on the
 `statlab` binary.
 
+### Regression and prediction
+
+Choose two one-based columns and a predictor value. For example, the included
+measurement file has four complete pairs and two rows with missing values.
+
+```sh
+./build/statlab --file examples/measurements.csv --skip-header \
+  --column 2 --column2 3 --predict 2.5 --confidence 0.95 --format json
+```
+
+The fitted line gives **5** at X = 2.5. The 95% confidence interval for
+the mean response is **1.958 to 8.042**. The 95% prediction interval for
+one new observation is **−1.803 to 11.803**. A new observation includes
+individual variation as well as uncertainty in the fitted mean.
+
+The optional confidence level is a fraction between zero and one. It
+defaults to 0.95. Prediction requires at least three complete pairs with
+varying X. Text, JSON, CSV and standalone HTML reports include the fit,
+residual standard error, both intervals, and an extrapolation flag.
+For a file report use the HTML option with a destination path.
+
+Intervals use a Student *t* critical value with *n* − 2 degrees of freedom.
+For leverage *h* = 1/*n* + (x − x̄)² / Σ(xᵢ − x̄)², the standard errors
+are *s*√*h* and *s*√(1 + *h*), where *s* is the residual standard error.
+These are pointwise intervals under a linear model with independent,
+normally distributed errors of constant variance. Check the residuals and
+treat estimates beyond the observed range with care.
+
 ### HTML report
 
 `--html <path>` writes a self-contained page (inline CSS, no CDN) with the
@@ -82,28 +154,51 @@ the same document to stdout.
 
 ## Web studio
 
-From `web/`:
+Start a local server from the repository root.
 
 ```sh
-cd web
-python3 -m http.server
+python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
-Open [http://localhost:8000](http://localhost:8000). Drop a CSV on the
-blotter or paste numbers; the desk detects numeric columns, lists Tukey
-outliers, and draws histogram (two-channel overlay plus N(mean, s) curve),
-KDE, box, Q–Q, ECDF, ACF, residuals, bootstrap means, and scatter on
-`<canvas>` with no chart library. Hover a histogram, KDE, ECDF, or scatter
-to read coordinates. Drop outliers rebuilds a working copy of the primary
-series (original parse is untouched); Log10 skips non-positive values;
-Copy markdown dumps the metric cards. Daylight toggle and the last CSV
-stick in `localStorage`. Keys: **S** sample, **E** export, **D** daylight.
-Export JSON or a printable HTML snapshot. `web/404.html` is a GitHub Pages
-404.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The studio starts with a
+synthetic cohort stress test. Use **Import data** to switch examples, choose a
+file or paste a table. You can also drop a file anywhere.
 
-`web/stats.js` is an ES module port of the core (descriptive, bivariate,
-bootstrap, Mann–Whitney, KDE, Q–Q, ECDF, ACF, KS, paired *t*, normal pdf)
-used by the studio and by `node --test`.
+- **Regression** fits Y against X on complete rows. Click the chart, move
+  the slider or enter an X value to see the prediction. Change the confidence
+  level to 90%, 95% or 99%. The shaded region shows pointwise prediction
+  intervals for new observations. Two points give a line without intervals.
+- **Distribution** uses all retained X values, including rows missing Y.
+  Inspect histogram counts, overlay raw Y, explore kernel density, Q–Q,
+  box, ECDF and autocorrelation plots, or read a percentile interval based
+  on 800 bootstrap means. Resampling runs in a worker with seed 1.
+- **Data** shows per-column counts and a paginated table of the original
+  rows. Filter to excluded rows to identify missing X or Y and transformations.
+- **Export** downloads an HTML report, JSON results or CSV values with
+  original row numbers. Regression and Data export complete pairs when Y
+  is selected. Distribution exports working X. The scatter plot also
+  downloads separately as a PNG. Copy Markdown copies a summary table.
+
+Quoted fields, doubled quotes, embedded newlines and comma, semicolon
+or tab delimiters are supported. The browser treats a nonempty first row
+without numbers as a header. A pasted numeric list on one line is one
+series. For headerless files containing mixed text and numbers, a first
+row with a numeric cell is retained as data.
+
+**Remove outliers** drops values outside the original X Tukey fences.
+**Log₁₀ scale** then excludes nonpositive values and transforms the rest.
+Both operations preserve the original row indices and can be undone.
+Independent comparisons use the entire transformed X and raw Y samples.
+Use paired or independent tests only when the experimental design and
+measurement units support them.
+
+Files are processed in the browser. **Remember locally** stores the source
+in browser storage between visits. Clear it from the import dialog. Switching
+to an example clears the remembered file. Theme choice persists separately.
+Use **S** for the solar example, **E** for JSON, **D** for the theme, and
+**Ctrl/⌘ + Enter** to submit pasted data.
+
+![StatLab fitting a regression with a prediction band to the sample solar data](docs/studio.png)
 
 ## C API highlights
 
@@ -127,6 +222,16 @@ stats_kde_grid(values, n, xs, 50, dens);
 
 double sample_q[n], theo_q[n];
 stats_normal_qq(values, n, sample_q, theo_q);
+
+StatsInfluence diagnostics[n];
+StatsRobustLine robust;
+stats_influence(x, y, n, diagnostics);
+stats_theil_sen(x, y, n, &robust);
+
+StatsPrediction fit;
+if (stats_predict(x, y, n, 2.5, 0.95, &fit) == STATS_OK) {
+    /* fit.estimate, fit.mean_low/high, fit.prediction_low/high */
+}
 
 double p_t = stats_t_cdf(t, df);
 double tcrit = stats_t_critical(0.95, df);
@@ -162,7 +267,8 @@ npm test
 library’s own previous output). The Node tests check that `web/stats.js`
 matches those C goldens for mean, median, stddev, Pearson, OLS,
 Mann–Whitney, ECDF, ACF, two-sample KS, paired *t*, and the normal pdf
-on the shared fixture.
+on shared fixtures. Native and JavaScript tests also cover hand-calculated
+prediction bounds, incomplete rows, heavy tails and degenerate fits.
 
 ## Layout
 
@@ -171,7 +277,7 @@ include/stats_core.h           C API
 src/stats_core.c               C statistics implementation
 src/main.cpp                   C++ CLI (`statlab`)
 tests/                         C++ unit + reference-value tests
-tests/js/                      Node tests for web/stats.js
+tests/js/                      Node tests for statistics and CSV handling
 web/                           StatLab studio (index, CSS, JS, sample, 404)
 examples/                      Sample CSVs
 ```

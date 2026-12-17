@@ -348,7 +348,7 @@ StatsStatus stats_correlation(const double *x, const double *y, size_t n,
     return STATS_ERR_INVALID;
   }
 
-  *out = ss_xy / sqrt(ss_xx * ss_yy);
+  *out = ss_xy / (sqrt(ss_xx) * sqrt(ss_yy));
   return STATS_OK;
 }
 
@@ -381,12 +381,154 @@ StatsStatus stats_linreg(const double *x, const double *y, size_t n,
       /* y is constant: perfect fit only if residuals are zero (ss_xy==0 too). */
       *r2 = 1.0;
     } else {
-      const double r = ss_xy / sqrt(ss_xx * ss_yy);
+      const double r = ss_xy / (sqrt(ss_xx) * sqrt(ss_yy));
       *r2 = r * r;
     }
   }
 
   return STATS_OK;
+}
+
+StatsStatus stats_predict(const double *x, const double *y, size_t n,
+                          double x0, double confidence, StatsPrediction *out) {
+  if (!out || (n && (!x || !y))) return STATS_ERR_NULL;
+  if (!n) return STATS_ERR_EMPTY;
+  if (n < 3 || !isfinite(x0) || !(confidence > 0 && confidence < 1)) {
+    return STATS_ERR_INVALID;
+  }
+
+  double mx, my, sxx, syy, sxy;
+  paired_moments(x, y, n, &mx, &my, &sxx, &syy, &sxy);
+  if (!(sxx > 0) || !isfinite(sxx) || !isfinite(syy) || !isfinite(sxy)) {
+    return STATS_ERR_INVALID;
+  }
+
+  /* Center the fit to avoid subtracting large, nearly equal values for
+     predictions and residuals. Compute SSE directly even for near-perfect fits. */
+  const double slope = sxy / sxx;
+  const double estimate = my + slope * (x0 - mx);
+  double sse = 0.0, xmin = x[0], xmax = x[0];
+  for (size_t i = 0; i < n; ++i) {
+    const double e = (y[i] - my) - slope * (x[i] - mx);
+    sse += e * e;
+    if (x[i] < xmin) xmin = x[i];
+    if (x[i] > xmax) xmax = x[i];
+  }
+  const double df = (double)(n - 2);
+  const double sd = sqrt(sse / df);
+  const double distance = (x0 - mx) / sqrt(sxx);
+  const double leverage = 1.0 / (double)n + distance * distance;
+  const double scale = stats_t_critical(confidence, df) * sd;
+  const double mean_half = scale * sqrt(leverage);
+  const double pred_half = scale * sqrt(1.0 + leverage);
+  const double intercept = my - slope * mx;
+  const double r = syy > 0 ? sxy / (sqrt(sxx) * sqrt(syy)) : 1.0;
+  if (!isfinite(intercept) || !isfinite(r) || !isfinite(estimate - pred_half) ||
+      !isfinite(estimate + pred_half)) {
+    return STATS_ERR_INVALID;
+  }
+  *out = (StatsPrediction){
+      slope, intercept, r * r, x0, estimate, confidence, sd,
+      estimate - mean_half, estimate + mean_half,
+      estimate - pred_half, estimate + pred_half, x0 < xmin || x0 > xmax};
+  return STATS_OK;
+}
+
+StatsStatus stats_influence(const double *x, const double *y, size_t n,
+                            StatsInfluence *rows) {
+  if (!rows || (n && (!x || !y))) return STATS_ERR_NULL;
+  if (!n) return STATS_ERR_EMPTY;
+  if (n < 3) return STATS_ERR_INVALID;
+  double mx, my, sxx, syy, sxy;
+  paired_moments(x, y, n, &mx, &my, &sxx, &syy, &sxy);
+  if (!(sxx > 0) || !isfinite(sxx) || !isfinite(syy) || !isfinite(sxy)) {
+    return STATS_ERR_INVALID;
+  }
+  const double slope = sxy / sxx;
+  double sse = 0;
+  for (size_t i = 0; i < n; ++i) {
+    const double e = (y[i] - my) - slope * (x[i] - mx);
+    sse += e * e;
+  }
+  if (!isfinite(sse) || !isfinite(slope)) return STATS_ERR_INVALID;
+  const double mse = sse / (double)(n - 2);
+  for (size_t i = 0; i < n; ++i) {
+    const double dx = x[i] - mx;
+    const double h = 1.0 / (double)n + dx * dx / sxx;
+    const double e = (y[i] - my) - slope * dx;
+    StatsInfluence row = {h, e, NAN, NAN, NAN};
+    if (1.0 - h > 1e-12) {
+      /* In centered coordinates, deletion shifts the mean fitted value
+         by -e / (n * (1-h)) and the slope by -e * dx / (sxx * (1-h)). */
+      const double press = e / (1.0 - h);
+      row.deleted_slope = slope - press * dx / sxx;
+      row.deleted_intercept = (my - press / (double)n) - row.deleted_slope * mx;
+      if (mse > 0) row.cooks_distance = h * press * press / (2.0 * mse);
+    }
+    rows[i] = row;
+  }
+  return STATS_OK;
+}
+
+typedef struct { double x, y; } Observation;
+
+static int compare_observations(const void *left, const void *right) {
+  const Observation *a = left, *b = right;
+  return a->x == b->x ? compare_double(&a->y, &b->y)
+                      : compare_double(&a->x, &b->x);
+}
+
+StatsStatus stats_theil_sen(const double *x, const double *y, size_t n,
+                            StatsRobustLine *out) {
+  if (!out || (n && (!x || !y))) return STATS_ERR_NULL;
+  if (!n) return STATS_ERR_EMPTY;
+  if (n < 2) return STATS_ERR_INVALID;
+  if (n > SIZE_MAX / sizeof(Observation)) return STATS_ERR_ALLOCATION;
+  const size_t m = n < 384 ? n : 384;
+  const size_t pairs = m * (m - 1) / 2;
+  Observation *points = malloc(n * sizeof(*points));
+  double *values = malloc((n > pairs ? n : pairs) * sizeof(*values));
+  StatsStatus status = STATS_ERR_INVALID;
+  if (!points || !values) {
+    status = STATS_ERR_ALLOCATION;
+    goto cleanup;
+  }
+  for (size_t i = 0; i < n; ++i) {
+    if (!isfinite(x[i]) || !isfinite(y[i])) goto cleanup;
+    points[i] = (Observation){x[i], y[i]};
+  }
+  if (n > m) {
+    qsort(points, n, sizeof(*points), compare_observations);
+    for (size_t i = 0; i < m; ++i) {
+      points[i] = points[(size_t)((double)i * (n - 1) / (m - 1))];
+    }
+  }
+  size_t count = 0;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = i + 1; j < m; ++j) {
+      const double dx = points[j].x - points[i].x;
+      if (dx == 0) continue;
+      const double slope = (points[j].y - points[i].y) / dx;
+      if (!isfinite(slope) || !isfinite(dx)) goto cleanup;
+      values[count++] = slope;
+    }
+  }
+  if (!count) goto cleanup;
+  qsort(values, count, sizeof(*values), compare_double);
+  const double slope = quantile_sorted(values, count, 0.5);
+  for (size_t i = 0; i < n; ++i) {
+    values[i] = y[i] - slope * x[i];
+    if (!isfinite(values[i])) goto cleanup;
+  }
+  qsort(values, n, sizeof(*values), compare_double);
+  const double intercept = quantile_sorted(values, n, 0.5);
+  if (!isfinite(intercept)) goto cleanup;
+  *out = (StatsRobustLine){slope, intercept, m, count};
+  status = STATS_OK;
+cleanup:
+  free(points);
+  free(values);
+  return status;
 }
 
 StatsStatus stats_trimmed_mean(const double *values, size_t n,
@@ -793,20 +935,22 @@ double stats_t_critical(double conf, double df) {
   if (!(conf > 0.0) || !(conf < 1.0) || !(df > 0.0) || !isfinite(df)) {
     return NAN;
   }
-  if (df > 1.0e6) {
-    return (fabs(conf - 0.95) < 1e-12) ? 1.959963984540054 : NAN;
+  /* Invert the small tail directly, so conf close to 1 does not round
+     the target probability up to 1. Expand the bracket for heavy tails. */
+  const double target = 0.5 * (1.0 - conf);
+  double low = 0.0, high = 1.0;
+  while (df <= 1.0e6 && stats_t_cdf(-high, df) > target) {
+    high *= 2.0;
+    if (!isfinite(high * high)) return NAN;
   }
-
-  const double target = 1.0 - 0.5 * (1.0 - conf); /* upper-tail probability */
-  double low = 0.0;
-  double high = 1.0e4;
-  for (int i = 0; i < 200; ++i) {
+  if (df > 1.0e6) high = 10.0;
+  for (int i = 0; i < 100; ++i) {
     const double mid = 0.5 * (low + high);
-    if (stats_t_cdf(mid, df) < target) {
-      low = mid;
-    } else {
-      high = mid;
-    }
+    const double tail = df > 1.0e6 ? 0.5 * erfc(mid / sqrt(2.0))
+                                   : stats_t_cdf(-mid, df);
+    if (mid == low || mid == high) break;
+    if (tail > target) low = mid;
+    else high = mid;
   }
   return 0.5 * (low + high);
 }
@@ -1677,7 +1821,7 @@ StatsStatus stats_mannwhitney(const double *x, size_t nx, const double *y,
       } else {
         const double mu = n1 * n2 / 2.0;
         const double z = (u_val - mu) / sqrt(sigma2);
-        double p = 2.0 * (1.0 - 0.5 * (1.0 + erf(fabs(z) / sqrt(2.0))));
+        double p = erfc(fabs(z) / sqrt(2.0));
         if (p > 1.0) {
           p = 1.0;
         }

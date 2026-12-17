@@ -7,3 +7,6 @@ build-debug/
 CMakeUserPresets.json
 compile_commands.json
 node_modules/
+
+output/playwright/
+.playwright-cli/

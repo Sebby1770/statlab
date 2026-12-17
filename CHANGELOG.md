@@ -3,6 +3,23 @@
 All notable changes to StatLab (formerly Hybrid Stats Lab) are documented
 in this file.
 
+## Unreleased
+
+- Added a regression stress test with per-row Cook’s distance, leverage,
+  leave-one-out coefficients, robust Theil–Sen estimates, an interactive
+  target sensitivity scan and downloadable diagnostics. The C API and
+  CLI support the same influence and robust line calculations.
+
+- Added OLS prediction to the C API, command line and browser studio. Reports
+  include mean and individual prediction intervals and flag extrapolation.
+- Rebuilt the studio with interactive regression, distribution diagnostics,
+  source row inspection, background bootstrap resampling, local persistence
+  by choice, and HTML, JSON, CSV, PNG and Markdown output.
+- Fixed missing-cell alignment in paired analysis. CSV readers now handle
+  quoted fields, escaped quotes and multiline records.
+- Improved numerical handling of Student *t* critical values and small
+  Mann–Whitney p-values. Added checks in CTest and Node.
+
 ## [2.2.0] — 2026-09-02
 
 ### Added
