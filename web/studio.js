@@ -11,12 +11,14 @@ import {
   tCdf,
   ttestRel,
 } from "./stats.js";
+import { setupMix } from "./mix-mode.js";
 import { readData, selectRows, workingCsv } from "./dataset.js";
 import { comparison, draw, fmt } from "./charts.js";
 import { createStress, diagnosticsCsv, renderStress } from "./stress-view.js";
 
 const $ = (id) => document.getElementById(id);
 const paths = {
+  mix: "M3 5h3c5 0 7 14 12 14h3M3 19h3c5 0 7-14 12-14h3M17 2l4 3-4 3M17 16l4 3-4 3",
   stress: "M2 12h5l3-8 4 16 3-8h5",
   pointer: "M4 3l5 17 3-7 7-3zM13 13l7 7",
   regression: "M3 3v18h18M7 16 20 5M7 10h.2M14 15h.2M13 6h.2M19 11h.2",
@@ -119,6 +121,7 @@ function clearSaved() {
   }
 }
 function showView(next) {
+  if (mix.active()) return;
   view = next;
   document.querySelectorAll("[data-view]").forEach((button) => {
     if (button.dataset.view === view) button.setAttribute("aria-current", "page");
@@ -163,9 +166,9 @@ function load(text, name, paste, remember, sample = false) {
   view = cohortDemo ? "stress" : columns.length > 1 ? "regression" : "distribution";
   compute();
 }
-async function importData(input, name, paste = false, sample = false) {
+async function importData(input, name, paste = false, sample = false, preview = false) {
   const id = ++loadId;
-  const remember = !sample && $("remember").checked;
+  const remember = preview ? undefined : !sample && $("remember").checked;
   try {
     const text = await input();
     if (id === loadId) load(text, name, paste, remember, sample);
@@ -175,7 +178,7 @@ async function importData(input, name, paste = false, sample = false) {
     if (!$("load").open) $("load").showModal();
   }
 }
-function example(kind = "solar") {
+function example(kind = "solar", preview = false) {
   const bench = kind === "bench";
   const cohorts = kind === "cohorts";
   importData(
@@ -189,6 +192,7 @@ function example(kind = "solar") {
     cohorts ? "Launch cohorts" : bench ? "Phosphor test" : "Solar output",
     false,
     kind,
+    preview,
   );
 }
 
@@ -458,7 +462,7 @@ function renderRows() {
 }
 
 function render() {
-  if (!source) return;
+  if (!source || mix.active()) return;
   $("title").textContent = names[view];
   $("level").hidden = view === "data" || view === "stress";
   const demo =
@@ -494,7 +498,7 @@ function render() {
 }
 
 function redraw() {
-  if (!data?.stats) return;
+  if (!data?.stats || mix.active()) return;
   for (const canvas of document.querySelectorAll(".view:not([hidden]) canvas:not([hidden])")) {
     if (canvas.id === "comparison") comparison(canvas, data);
     else if (canvas.id !== "boot" || data.boot?.length) draw(canvas, canvas.id, data);
@@ -728,7 +732,10 @@ $("download-influence").onclick = () => {
 };
 $("save-plot").onclick = () => $("scatter").toBlob((blob) => download(blob, "regression.png"));
 $("theme").onclick = () => theme(document.documentElement.dataset.theme !== "night");
+const mix = setupMix({ download, status });
+$("mix-open").onclick = () => mix.activate();
 $("export").onclick = () => {
+  if (mix.active()) return mix.export();
   if (!data) return;
   $("csv").textContent =
     view !== "distribution" && data.yName ? "Paired rows CSV" : "Working X values CSV";
@@ -738,8 +745,16 @@ $("export").onclick = () => {
 };
 for (const id of ["html", "csv", "json", "markdown"]) $(id).onclick = () => exportData(id);
 $("import").onclick = $("source").onclick = () => {
+  if (mix.active()) return mix.openImport();
   $("error").textContent = "";
   $("load").showModal();
+};
+$("mix-regular").onclick = () => {
+  $("mix-import").close();
+  mix.deactivate();
+  showView("regression");
+  $("paste").value = $("mix-paste").value;
+  $("import").click();
 };
 $("browse").onclick = () => $("file").click();
 $("file").onchange = () => {
@@ -759,7 +774,10 @@ $("solar").onclick = () => example();
 $("bench").onclick = () => example("bench");
 $("launch-demo").onclick = $("cohorts").onclick = () => example("cohorts");
 for (const button of document.querySelectorAll("[data-view]")) {
-  button.onclick = () => showView(button.dataset.view);
+  button.onclick = () => {
+    if (mix.active()) mix.deactivate();
+    showView(button.dataset.view);
+  };
 }
 for (const button of document.querySelectorAll(".close")) {
   button.onclick = () => button.closest("dialog").close();
@@ -804,6 +822,7 @@ window.ondrop = (event) => {
   document.body.classList.remove("drag");
   $("save").close();
   const file = event.dataTransfer.files[0];
+  if (mix.active()) return mix.drop(file, event.dataTransfer.getData("text/plain"));
   if (file) importData(() => file.text(), file.name);
   else importData(() => event.dataTransfer.getData("text/plain"), "Dropped text", true);
 };
@@ -822,17 +841,21 @@ document.onkeydown = (event) => {
       $("theme").click();
       break;
     case "e":
-      exportData("json");
+      if (mix.active()) mix.export();
+      else exportData("json");
       break;
     case "s":
+      if (mix.active()) mix.deactivate();
       example();
       break;
   }
 };
+const demoKind = new URLSearchParams(location.search).get("demo");
+if (demoKind === "mix" || demoKind === "device") mix.activate(demoKind);
 try {
   theme(localStorage.getItem("statlab-theme") === "night");
   const saved = localStorage.getItem(savedText);
-  if (saved) {
+  if (saved && demoKind !== "stress") {
     load(
       saved,
       localStorage.getItem(savedName) || "Last session",
@@ -840,7 +863,11 @@ try {
     );
     $("remember").checked = true;
     $("forget").hidden = false;
-  } else example("cohorts");
+  } else {
+    if (!demoKind) mix.activate();
+    example("cohorts", true);
+  }
 } catch {
-  example("cohorts");
+  if (!demoKind) mix.activate();
+  example("cohorts", true);
 }

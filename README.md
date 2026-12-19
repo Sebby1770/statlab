@@ -3,11 +3,75 @@
 StatLab combines a **C17** engine, a **C++17** CLI and a **browser studio**
 that works on local data.
 
-Studio: [https://sebby1770.github.io/statlab/](https://sebby1770.github.io/statlab/)
+[Open the A/B lab](https://sebby1770.github.io/statlab/?demo=mix) ·
+[Stress-test a forecast](https://sebby1770.github.io/statlab/?demo=stress) ·
+[Run the studio locally](#web-studio)
 
-Try the [browser studio locally](#web-studio), or run a
-[prediction from the command line](#regression-and-prediction). Both use
-the same paired observations and pointwise interval definitions.
+![Audience flow from each variant to a shared mix of checkout visitors](docs/audience-mix.png)
+
+## How can B win every channel and lose overall?
+
+In the checkout example, B converts more visitors within each channel.
+It also gets far less email traffic, the highest-converting channel.
+Across all 20,000 synthetic visitors, B trails by 9.60 percentage points.
+
+| Channel | A | B | Shared audience | Contribution to B − A |
+| --- | ---: | ---: | ---: | ---: |
+| Email | 28% | 32% | 35% | +1.40 pp |
+| Organic search | 14% | 17% | 30% | +0.90 pp |
+| Paid social | 5% | 6% | 35% | +0.35 pp |
+| **With the same audience** | **15.75%** | **18.40%** | **100%** | **+2.65 pp** |
+
+1. Select **Replay**. Each band’s thickness shows a channel’s share of
+   traffic. Both markers move toward the same target. **Jump to tie**
+   finds the crossover at 78.4% alignment, when both rates reach 16.99%.
+2. Drag a target share. The other shares adjust proportionally. Select
+   a channel in the table to isolate it, or use **Pooled** to restore
+   the combined visitor mix. Try the [device example](https://sebby1770.github.io/statlab/?demo=device)
+   for a crossover where the segment winners disagree.
+3. Choose **Export → Interactive HTML replay** to keep a self-contained,
+   offline copy with the current weights and slider position. JSON includes
+   the decomposition per channel. CSV contains counts and target weights.
+   These exports include segment labels and counts, so review before sharing.
+
+### Analyze your own experiment
+
+In **A/B lab → Import data**, paste or drop [grouped counts](web/checkout.csv).
+Use this header, with an optional final `weight` column.
+
+```csv
+segment,a_total,a_conversions,b_total,b_conversions
+Email,6000,1680,1000,320
+Organic search,3000,420,3000,510
+Paid social,1000,50,6000,360
+```
+
+The browser also accepts one row per visitor with `segment,variant,converted`,
+variant A or B, and outcome 0 or 1. Each segment needs visitors in both arms.
+Counts must be whole numbers and each arm’s total must fit in 53 bits.
+Nonnegative weights are normalized to sum to one. At least one must be
+positive. Without weights the target is the pooled audience.
+
+Use the same counts file with the CLI, or pass `-` for standard input.
+
+```sh
+./build/statlab mix web/checkout.csv --format json
+./build/statlab mix web/device.csv --format csv --precision 8
+```
+
+The C API `stats_audience_mix` and CLI return fractions. The studio displays
+differences as percentage points. All gaps are B minus A. Within each arm
+the adjusted rate sums the segment rates multiplied by target shares.
+The observed gap equals the adjusted gap plus the audience mix effect.
+At alignment `t` each rate is `(1 − t) × observed + t × adjusted`.
+A crossing is an interior tie where the gap changes sign. JSON returns
+`null` without a crossing. The strict Simpson reversal flag uses exact
+integer comparisons and requires one winner in every segment and the
+opposite winner overall, regardless of the selected target.
+
+Reweighting holds segment rates fixed. The result describes a scenario
+under that assumption. It cannot establish causality or rule out sampling
+variation, selection bias or unmeasured differences.
 
 ![Holding out the guided pilot changes the retention forecast at eleven minutes](docs/stress-test.png)
 
@@ -160,9 +224,12 @@ Start a local server from the repository root.
 python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The studio starts with a
-synthetic cohort stress test. Use **Import data** to switch examples, choose a
-file or paste a table. You can also drop a file anywhere.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). A fresh session opens
+the synthetic checkout test. A/B counts stay in their own tab session.
+Switch to **Stress test**, **Regression**, **Distribution** or **Data** to
+work on a regular table. These four views share the same dataset. Use
+**Import data** there to switch examples, choose a file or paste a table.
+You can also drop a file anywhere.
 
 - **Regression** fits Y against X on complete rows. Click the chart, move
   the slider or enter an X value to see the prediction. Change the confidence

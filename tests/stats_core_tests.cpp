@@ -1060,6 +1060,43 @@ int main() {
     CHECK(robust.slope_count == 384 * 383 / 2);
   }
 
+  {
+    const StatsAudienceGroup checkout[] = {
+        {6000, 1680, 1000, 320}, {3000, 420, 3000, 510}, {1000, 50, 6000, 360}};
+    StatsAudienceMix result{};
+    CHECK(stats_audience_mix(checkout, 3, nullptr, &result) == STATS_OK);
+    CHECK(result.reversal && result.unanimous == 1);
+    CHECK(close_to(result.observed_gap, -0.096));
+    CHECK(close_to(result.adjusted_a, 0.1575));
+    CHECK(close_to(result.adjusted_b, 0.184));
+    CHECK(close_to(result.adjusted_gap, 0.0265));
+    CHECK(close_to(result.audience_effect, -0.1225));
+    CHECK(close_to(result.crossing, 0.096 / 0.1225));
+    const double weights[] = {1e308, 1e308, 0};
+    CHECK(stats_audience_mix(checkout, 3, weights, &result) == STATS_OK);
+    CHECK(close_to(result.adjusted_gap, 0.035));
+    const StatsAudienceGroup inverted[] = {{20, 6, 80, 20}, {80, 12, 20, 2}};
+    CHECK(stats_audience_mix(inverted, 2, nullptr, &result) == STATS_OK);
+    CHECK(result.reversal && result.unanimous == -1);
+    const StatsAudienceGroup tied[] = {{2, 1, 4, 2}, {2, 1, 3, 3}};
+    CHECK(stats_audience_mix(tied, 2, nullptr, &result) == STATS_OK);
+    CHECK(!result.reversal && !result.unanimous && std::isnan(result.crossing));
+    const uint64_t n = UINT64_C(9007199254740991);
+    const StatsAudienceGroup large[] = {{n, n - 1, n - 1, n - 2}, {1, 0, 1, 0}};
+    CHECK(stats_audience_mix(large, 1, nullptr, &result) == STATS_OK);
+    CHECK(result.unanimous == -1);
+    CHECK(stats_audience_mix(large, 2, nullptr, &result) == STATS_ERR_INVALID);
+    const StatsAudienceGroup invalid[] = {{1, 2, 1, 1}};
+    CHECK(stats_audience_mix(invalid, 1, nullptr, &result) == STATS_ERR_INVALID);
+    const double bad[][3] = {{0,0,0}, {-1,2,1}, {NAN,1,1}, {INFINITY,1,1}};
+    for (const auto &w : bad)
+      CHECK(stats_audience_mix(checkout, 3, w, &result) == STATS_ERR_INVALID);
+    CHECK(stats_audience_mix(nullptr, 1, nullptr, &result) == STATS_ERR_NULL);
+    CHECK(stats_audience_mix(nullptr, 0, nullptr, &result) == STATS_ERR_EMPTY);
+    CHECK(stats_audience_mix(checkout, 3, nullptr, nullptr) == STATS_ERR_NULL);
+    CHECK(result.unanimous == -1); // Errors leave the previous output intact.
+  }
+
   if (failures != 0) {
     std::cerr << failures << " check(s) failed\n";
     return 1;

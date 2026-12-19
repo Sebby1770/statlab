@@ -9,6 +9,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -105,6 +106,7 @@ void print_help() {
   std::cout
       << "statlab - calculate summary statistics for numeric data\n\n"
       << "Usage:\n"
+      << "  statlab mix checkout.csv [--format json|csv|text] [--precision N]\n"
       << "  statlab 1 2 3 4\n"
       << "  statlab --file examples/sample.csv\n"
       << "  statlab --format json --precision 2 1,2,3,4\n"
@@ -1661,6 +1663,101 @@ std::vector<std::pair<std::string, double>> prediction_metrics(
           {"extrapolated", p.extrapolated}};
 }
 
+/* The grouped counts schema has two denominators per record. Keep it
+   separate from the single-series parser, which can skip invalid cells. */
+void run_mix(int argc, char **argv) {
+  if (argc < 3) throw std::runtime_error("Usage: statlab mix <CSV path or ->");
+  const std::string path = argv[2];
+  OutputFormat format = OutputFormat::Text;
+  int precision = 6;
+  for (int i = 3; i < argc; i += 2) {
+    const std::string arg = argv[i];
+    if (i + 1 >= argc) throw std::runtime_error(arg + " requires a value");
+    if (arg == "--format") format = parse_format(argv[i + 1]);
+    else if (arg == "--precision") precision = parse_precision(argv[i + 1]);
+    else throw std::runtime_error("Unknown mix option: " + arg);
+  }
+  if (format == OutputFormat::Html) {
+    throw std::runtime_error("mix supports text, CSV and JSON");
+  }
+  std::ifstream file;
+  if (path != "-") {
+    file.open(path);
+    if (!file) throw std::runtime_error("Could not read " + path);
+  }
+  std::istream &input = path == "-" ? std::cin : file;
+  char delimiter = 0;
+  std::vector<std::string> fields;
+  if (!read_record(input, delimiter, fields)) throw std::runtime_error("Empty CSV");
+  if (fields.front().compare(0, 3, "\xEF\xBB\xBF") == 0) fields.front().erase(0, 3);
+  std::vector<std::string> schema = {"segment", "a_total", "a_conversions",
+                                    "b_total", "b_conversions"};
+  const bool weighted = fields.size() == 6;
+  if (weighted) schema.push_back("weight");
+  if (fields != schema) {
+    throw std::runtime_error("Expected segment,a_total,a_conversions,b_total,b_conversions[,weight]");
+  }
+  std::set<std::string> names;
+  std::vector<StatsAudienceGroup> groups;
+  std::vector<double> weights;
+  while (read_record(input, delimiter, fields)) {
+    const std::string source = "data row " + std::to_string(groups.size() + 1);
+    if (fields.size() != schema.size() || fields[0].empty() ||
+        !names.insert(fields[0]).second) {
+      throw std::runtime_error("Missing fields or repeated segment in " + source);
+    }
+    auto count = [&](size_t column) {
+      const double v = parse_number(fields[column], source);
+      if (v < 0 || v > 9007199254740991.0 || std::floor(v) != v)
+        throw std::runtime_error("Invalid count in " + source);
+      return static_cast<uint64_t>(v);
+    };
+    const StatsAudienceGroup g{count(1), count(2), count(3), count(4)};
+    if (!g.a_total || !g.b_total || g.a_conversions > g.a_total ||
+        g.b_conversions > g.b_total) {
+      throw std::runtime_error("Invalid conversion counts in " + source);
+    }
+    groups.push_back(g);
+    if (weighted) weights.push_back(parse_number(fields[5], source));
+  }
+  if (input.bad()) throw std::runtime_error("Error reading grouped CSV");
+  StatsAudienceMix result{};
+  if (stats_audience_mix(groups.data(), groups.size(),
+                         weighted ? weights.data() : nullptr, &result) != STATS_OK) {
+    throw std::runtime_error("Check weights, totals and number of segments");
+  }
+  const bool json = format == OutputFormat::Json;
+  const bool csv = format == OutputFormat::Csv;
+  if (json) std::cout << "{\"segments\":" << groups.size()
+                      << ",\"reversal\":" << (result.reversal ? "true" : "false")
+                      << ",\"unanimous\":" << result.unanimous;
+  else if (csv) std::cout << "metric,value\nsegments," << groups.size()
+                          << "\nreversal," << result.reversal << "\nunanimous," << result.unanimous;
+  else std::cout << "A/B audience comparison (B minus A, fractions)\n"
+                 << "segments: " << groups.size() << "\nreversal: "
+                 << (result.reversal ? "yes" : "no") << "\nunanimous: "
+                 << (result.unanimous > 0 ? "B" : result.unanimous < 0 ? "A" : "none");
+  auto metric = [&](const char *key, double value) {
+    if (json) {
+      std::cout << ",\"" << key << "\":";
+      print_json_number(std::cout, value, precision);
+    } else {
+      std::cout << '\n' << key << (csv ? "," : ": ");
+      if (std::isfinite(value)) print_number(std::cout, value, precision);
+      else if (!csv) std::cout << "none";
+    }
+  };
+  metric("observed_a", result.observed_a);
+  metric("observed_b", result.observed_b);
+  metric("observed_gap", result.observed_gap);
+  metric("adjusted_a", result.adjusted_a);
+  metric("adjusted_b", result.adjusted_b);
+  metric("adjusted_gap", result.adjusted_gap);
+  metric("audience_effect", result.audience_effect);
+  metric("crossing", result.crossing);
+  std::cout << (json ? "}\n" : "\n");
+}
+
 void print_influence(const CliOptions &options) {
   const auto &x = options.values;
   const auto &y = options.values_y;
@@ -2341,6 +2438,10 @@ void print_paired(const std::vector<double> &x, const std::vector<double> &y,
 
 int main(int argc, char **argv) {
   try {
+    if (argc > 1 && std::string(argv[1]) == "mix") {
+      run_mix(argc, argv);
+      return 0;
+    }
     const CliOptions options = parse_args(argc, argv);
 
     if (options.influence) {

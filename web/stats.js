@@ -795,7 +795,7 @@ export function robustZ(values) {
 
 /** Delimiter detection ignores quoted punctuation. Empty and duplicate
  * headers get unique names, even for keys like "__proto__". */
-export function parseCsv(text) {
+export function parseCsv(text, { preserveText = false, strictWidth = false } = {}) {
   const records = [];
   const raw = String(text).replace(/^\uFEFF/, "");
   let fields = [],
@@ -834,6 +834,10 @@ export function parseCsv(text) {
   }
 
   const first = records[0] ?? [];
+  if (strictWidth) {
+    const bad = records.findIndex((row) => row.length !== first.length);
+    if (bad !== -1) throw new Error("Check the number of fields in data row " + bad + ".");
+  }
   const numeric = (s) => s !== "" && Number.isFinite(Number(s));
   const header = !first.some(numeric) && first.some(Boolean);
   const width = records.reduce((max, row) => Math.max(max, row.length), 0);
@@ -852,7 +856,7 @@ export function parseCsv(text) {
     const row = Object.create(null);
     headers.forEach((key, i) => {
       const rawValue = fields[i] ?? "";
-      row[key] = numeric(rawValue) ? Number(rawValue) : rawValue;
+      row[key] = !preserveText && numeric(rawValue) ? Number(rawValue) : rawValue;
       columns[key].push(row[key]);
     });
     return row;

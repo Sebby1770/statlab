@@ -5,6 +5,11 @@ in this file.
 
 ## Unreleased
 
+- Added the A/B lab with strict Simpson reversal detection, audience
+  reweighting, a crossover replay, visitor and grouped CSV inputs, and
+  self-contained interactive HTML exports. The C API and `statlab mix`
+  compute the same comparison from grouped counts.
+
 - Added a regression stress test with per-row Cook’s distance, leverage,
   leave-one-out coefficients, robust Theil–Sen estimates, an interactive
   target sensitivity scan and downloadable diagnostics. The C API and

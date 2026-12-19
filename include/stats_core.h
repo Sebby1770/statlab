@@ -16,6 +16,30 @@ typedef enum StatsStatus {
   STATS_ERR_INVALID = 4
 } StatsStatus;
 
+typedef struct StatsAudienceGroup {
+  uint64_t a_total, a_conversions, b_total, b_conversions;
+} StatsAudienceGroup;
+
+typedef struct StatsAudienceMix {
+  double observed_a, observed_b;
+  double adjusted_a, adjusted_b;
+  double observed_gap, adjusted_gap, audience_effect;
+  double crossing; /* Interior tie on the path to the target, or NaN */
+  int unanimous;   /* +1 if B wins in every segment, -1 if A, else 0 */
+  int reversal;    /* Strict Simpson reversal in the observed counts */
+} StatsAudienceMix;
+
+/**
+ * Compare conversion rates using a shared target distribution. Pass NULL
+ * for pooled traffic, or n finite, nonnegative weights with positive sum.
+ * Rates are fractions and gaps are B minus A. A reversal requires at least
+ * two segments and a strict opposite overall winner. Both arms must have
+ * visitors in every segment. Each arm's total is limited to 2^53 - 1 for
+ * interoperability with the browser. On failure *out is unchanged.
+ */
+StatsStatus stats_audience_mix(const StatsAudienceGroup *groups, size_t n,
+                               const double *weights, StatsAudienceMix *out);
+
 /**
  * Summary statistics for a numeric sample.
  *

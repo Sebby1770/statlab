@@ -165,3 +165,12 @@ add_test(NAME cli_influence_csv COMMAND statlab --column 2 --column2 3 --skip-he
          --file ${PROJECT_SOURCE_DIR}/examples/measurements.csv --influence --format csv)
 set_tests_properties(cli_influence_csv PROPERTIES PASS_REGULAR_EXPRESSION
   "cooks_distance.*1,1.0000,3.0000,0.7000,1.0000,1.9444,3.0000")
+
+add_test(NAME cli_mix_json COMMAND statlab mix ${PROJECT_SOURCE_DIR}/web/checkout.csv --format json)
+set_tests_properties(cli_mix_json PROPERTIES PASS_REGULAR_EXPRESSION
+  "\"reversal\":true.*\"observed_gap\":-0.096000.*\"adjusted_gap\":0.026500.*\"crossing\":0.783673")
+add_test(NAME cli_mix_device COMMAND statlab mix ${PROJECT_SOURCE_DIR}/web/device.csv --format csv)
+set_tests_properties(cli_mix_device PROPERTIES PASS_REGULAR_EXPRESSION
+  "reversal,0.*unanimous,0.*adjusted_gap,0.001176.*crossing,0.939004")
+add_test(NAME cli_mix_invalid COMMAND statlab mix ${PROJECT_SOURCE_DIR}/examples/paired.csv)
+set_tests_properties(cli_mix_invalid PROPERTIES WILL_FAIL TRUE)

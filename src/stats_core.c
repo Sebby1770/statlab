@@ -2129,3 +2129,75 @@ const char *stats_status_message(StatsStatus status) {
     return "unknown error";
   }
 }
+
+/* Compare B's and A's rates exactly. Multiplying the two denominators
+   could overflow uint64_t, so compare whole parts then invert remainders. */
+static int rate_direction(uint64_t a, uint64_t n, uint64_t b, uint64_t m) {
+  int sign = 1;
+  for (;;) {
+    if (a / n != b / m) return (a / n < b / m) ? sign : -sign;
+    const uint64_t ar = a % n, br = b % m;
+    if (!ar || !br) return (!ar && !br) ? 0 : (!ar ? sign : -sign);
+    a = n;
+    b = m;
+    n = ar;
+    m = br;
+    sign = -sign;
+  }
+}
+
+StatsStatus stats_audience_mix(const StatsAudienceGroup *groups, size_t n,
+                               const double *weights, StatsAudienceMix *out) {
+  if (!out || (n && !groups)) return STATS_ERR_NULL;
+  if (!n) return STATS_ERR_EMPTY;
+  const uint64_t max_count = UINT64_C(9007199254740991);
+  uint64_t na = 0, nb = 0, ca = 0, cb = 0;
+  double largest = 0;
+  StatsAudienceMix mix = {0};
+  for (size_t i = 0; i < n; ++i) {
+    const StatsAudienceGroup g = groups[i];
+    if (!g.a_total || !g.b_total || g.a_conversions > g.a_total ||
+        g.b_conversions > g.b_total || g.a_total > max_count - na ||
+        g.b_total > max_count - nb) {
+      return STATS_ERR_INVALID;
+    }
+    na += g.a_total;
+    nb += g.b_total;
+    ca += g.a_conversions;
+    cb += g.b_conversions;
+    const int direction = rate_direction(g.a_conversions, g.a_total,
+                                         g.b_conversions, g.b_total);
+    if (!i) mix.unanimous = direction;
+    if (direction != mix.unanimous) mix.unanimous = 0;
+    const double w = weights ? weights[i] : (double)(g.a_total + g.b_total);
+    if (!isfinite(w) || w < 0) return STATS_ERR_INVALID;
+    if (w > largest) largest = w;
+  }
+  if (!(largest > 0)) return STATS_ERR_INVALID;
+  mix.reversal = n >= 2 && mix.unanimous * rate_direction(ca, na, cb, nb) == -1;
+  mix.observed_a = (double)ca / (double)na;
+  mix.observed_b = (double)cb / (double)nb;
+
+  /* Scaling before normalization avoids overflow for very large weights. */
+  double total = 0;
+  for (size_t i = 0; i < n; ++i) {
+    const StatsAudienceGroup g = groups[i];
+    total += (weights ? weights[i] : (double)(g.a_total + g.b_total)) / largest;
+  }
+  for (size_t i = 0; i < n; ++i) {
+    const StatsAudienceGroup g = groups[i];
+    const double w = weights ? weights[i] : (double)(g.a_total + g.b_total);
+    const double share = (w / largest) / total;
+    mix.adjusted_a += ((double)g.a_conversions / g.a_total) * share;
+    mix.adjusted_b += ((double)g.b_conversions / g.b_total) * share;
+  }
+  mix.observed_gap = mix.observed_b - mix.observed_a;
+  mix.adjusted_gap = mix.adjusted_b - mix.adjusted_a;
+  mix.audience_effect = mix.observed_gap - mix.adjusted_gap;
+  mix.crossing = mix.observed_gap * mix.adjusted_gap < 0 &&
+                         fabs(mix.adjusted_gap) > 1e-14
+                     ? mix.observed_gap / mix.audience_effect
+                     : NAN;
+  *out = mix;
+  return STATS_OK;
+}

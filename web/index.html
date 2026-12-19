@@ -6,16 +6,18 @@
     <title>StatLab · Statistics studio</title>
     <meta
       name="description"
-      content="Explore local CSV files with interactive regression, prediction intervals, distribution plots and exportable statistics."
+      content="Explore local CSV files with interactive A/B audience analysis, regression, prediction intervals, distribution plots and exportable statistics."
     />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./studio.css" />
+    <link rel="stylesheet" href="./studio.css" data-replay />
+    <link rel="stylesheet" href="./mix.css" data-replay />
   </head>
   <body>
     <a class="skip" href="#studio">Skip to analysis</a>
     <header class="mast">
       <div class="brand"><img src="./favicon.svg" width="32" height="32" alt="" />StatLab</div>
       <nav aria-label="Analysis views">
+        <button id="mix-open"><i data-icon="mix"></i>A/B lab</button>
         <button data-view="stress"><i data-icon="stress"></i>Stress test</button>
         <button data-view="regression"><i data-icon="regression"></i>Regression</button>
         <button data-view="distribution"><i data-icon="distribution"></i>Distribution</button>
@@ -39,6 +41,56 @@
         </button>
       </div>
     </header>
+    <main id="mix-host" hidden></main>
+    <dialog id="mix-import" aria-labelledby="mix-heading">
+      <div class="bar">
+        <h2 id="mix-heading">Import an A/B test</h2>
+        <button class="icon close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <p>
+        Paste a table or drop a CSV. Use a separate segment per row with both variants represented.
+      </p>
+      <p><code>segment,a_total,a_conversions,b_total,b_conversions</code></p>
+      <p>
+        Optionally add a <code>weight</code> column. For one row per visitor, use
+        <code>segment,variant,converted</code> with A or B and 0 or 1.
+      </p>
+      <div class="bar">
+        <button id="mix-template" class="link">Counts template</button>
+        <button id="mix-events" class="link">Visitor template</button>
+        <button id="mix-example" class="link">Load checkout demo</button>
+      </div>
+      <textarea
+        id="mix-paste"
+        rows="7"
+        aria-label="Experiment CSV"
+        spellcheck="false"
+        placeholder="Paste your CSV here"
+      ></textarea>
+      <p id="mix-error" role="alert"></p>
+      <input type="file" id="mix-file" accept=".csv,.tsv,text/csv,text/plain" hidden />
+      <div class="bar">
+        <button id="mix-browse"><i data-icon="import"></i>Choose file</button>
+        <button class="primary" id="mix-submit">Analyze counts</button>
+      </div>
+      <button id="mix-regular" class="link">
+        Import a regular CSV for regression or distribution
+      </button>
+      <p>Data stays in this tab. Export a replay to keep the experiment.</p>
+    </dialog>
+    <dialog id="mix-save" aria-labelledby="mix-save-title">
+      <div class="bar">
+        <h2 id="mix-save-title">Export A/B test</h2>
+        <button class="icon close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <button id="mix-html" class="primary"><i data-icon="mix"></i>Interactive HTML replay</button>
+      <button id="mix-csv"><i data-icon="data"></i>Counts and target weights CSV</button>
+      <button id="mix-json"><i data-icon="code"></i>Full analysis JSON</button>
+      <small
+        >The replay includes the grouped counts and the current audience settings. It runs offline
+        in a browser.</small
+      >
+    </dialog>
     <div class="workspace">
       <aside>
         <div class="group">
