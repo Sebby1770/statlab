@@ -87,6 +87,13 @@ export function setupTransit({ download, status }) {
     if (campaign.mode === "custom") engine.search(engine.prepare(campaign));
     current?.destroy();
     current = mountTransit(root, engine, transitPlots(root), { campaign });
+    const discover = document.createElement("a");
+    discover.className = "deepfield-entry";
+    discover.href = "./deepfield.html";
+    discover.target = "_blank";
+    discover.rel = "noopener";
+    discover.textContent = "Explore Deepfield ↗";
+    root.querySelector(".tr-meta").append(discover);
     $("export").disabled = false;
     input.close();
     $("transit-paste").value = "";

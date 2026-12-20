@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b12">
+  <title>Discover · Deepfield × StatLab</title>
+  <link rel="icon" href="data:,">
+  <style>/*STYLE*/</style>
+</head>
+<body>
+  <header id="local">
+    <div class="wordmark"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="12"/><circle cx="18" cy="18" r="3" fill="currentColor"/><path d="M18 1v10m0 14v10M1 18h10m14 0h10"/></svg>Deepfield <span>/ Discover</span></div>
+    <div class="tools">
+      <button id="rename">Change star</button>
+      <a href="https://sebby1770.github.io/statlab/?demo=transit" target="_blank" rel="noopener">StatLab ↗</a>
+      <a href="https://sebby1770.github.io/murmurarium/deepfield.html" target="_blank" rel="noopener">Full mission ↗</a>
+    </div>
+  </header>
+  <main>
+    <section id="scope" aria-label="Observation">
+      <div id="view">
+        <canvas id="sky" role="img" aria-label="Illustrated transit aligned with the measured folded light curve"></canvas>
+        <div id="source"><span class="point"></span>SIMULATION <span class="timespan">/ 48 DAYS</span></div>
+        <button id="inspect" aria-haspopup="dialog">View data <svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>
+      </div>
+      <div class="transport">
+        <button id="play" aria-label="Play transit" title="Play transit"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8Z" fill="currentColor"/></svg></button>
+        <input type="range" id="phase" min="-1000" max="1000" value="130" step="1" aria-label="Time from mid-transit">
+        <output for="phase" id="time"></output>
+      </div>
+    </section>
+    <section id="analysis" aria-label="Select a transit candidate">
+      <div class="identity">
+        <div class="row">
+          <div class="overline">Transit candidate</div>
+          <div id="choices" role="group" aria-label="Choose candidate" hidden>
+            <button id="choose-b" aria-pressed="true" aria-label="Select candidate b">b</button>
+            <button id="choose-c" aria-pressed="false" aria-label="Select candidate c">c</button>
+          </div>
+          <button id="method" class="subtle" aria-haspopup="dialog">Method <span>?</span></button>
+        </div>
+        <h1 id="name"></h1>
+        <dl id="metrics">
+          <div><dt>Period</dt><dd id="period"></dd></div>
+          <div><dt>Depth</dt><dd id="depth"></dd></div>
+          <div><dt>Duration</dt><dd id="duration"></dd></div>
+        </dl>
+      </div>
+      <div class="validation">
+        <div class="row"><h2>Does it repeat?</h2><span id="summary"></span></div>
+        <div class="match"><span>First 36 days</span><div><b id="fit-level"></b></div><strong id="fit-d"></strong></div>
+        <div class="match"><span>Last 12 days</span><div><b id="test-level"></b></div><strong id="test-d"></strong></div>
+        <p id="evidence" aria-live="polite"></p>
+      </div>
+      <div class="action">
+        <div id="hint">Hide this dip and search the remaining readings for a second candidate.</div>
+        <button id="mask"><svg viewBox="0 0 22 22"><circle cx="9.2" cy="9.2" r="6.2"/><path d="m14 14 5 5m-13-10h6"/></svg>Mask &amp; search again</button>
+        <button id="reset" hidden>Remove mask</button>
+        <button id="confirm"></button>
+      </div>
+      <div class="footer">
+        <button id="download" class="subtle">Save image <svg viewBox="0 0 20 20"><path d="M10 3v9m-4-4 4 4 4-4M3 12v4h14v-4"/></svg></button>
+        <button id="learn" class="subtle">How it works</button>
+        <span class="credit">StatLab</span>
+      </div>
+    </section>
+  </main>
+  <dialog id="input-dialog" aria-labelledby="rename-label">
+    <div class="row"><h2 id="rename-label">Choose another star</h2><button data-close aria-label="Close">×</button></div>
+    <p>Each name generates a repeatable two-planet simulation. The first search scans the strongest dip.</p>
+    <form id="input-form">
+      <label for="target">Star name</label>
+      <input id="target" type="text" required maxlength="30" autocomplete="off">
+      <p id="invalid" role="alert"></p>
+      <button class="primary">Start observation</button>
+    </form>
+  </dialog>
+  <dialog id="data-dialog" aria-labelledby="inspect-title">
+    <div class="row"><h2 id="inspect-title">Observation log</h2><button data-close aria-label="Close">×</button></div>
+    <p id="sample-count"></p>
+    <h3>Search power by period</h3>
+    <canvas id="spectrum" role="img" aria-label="Periodogram of the current candidate from one to eight days"></canvas>
+    <p id="power"></p>
+    <h3>Measured dips</h3>
+    <div id="scroll">
+      <table>
+        <thead><tr><th>Phase</th><th>Center day</th><th>Readings</th><th>Depth</th></tr></thead>
+        <tbody id="events"></tbody>
+      </table>
+    </div>
+    <div class="downloads"><button id="raw">Readings CSV ↓</button><button id="fit">Fit JSON ↓</button></div>
+  </dialog>
+  <dialog id="help-dialog" aria-labelledby="method-label">
+    <div class="row"><h2 id="method-label">Finding a transit</h2><button data-close aria-label="Close">×</button></div>
+    <p>These 48 days of simulated starlight include two orbiting disks, noise and missed exposures. The star is an illustration. The dots are individual readings aligned by the fitted period. Drag the planet to follow the white step through the dip.</p>
+    <h3>Search and test</h3>
+    <p>StatLab scans 3,137 trial periods from one to eight days. It fits a repeating two-level box to the first 36 days. Each box must contain at least five readings from at least two events. The search keeps the box that explains the most variation.</p>
+    <p>Without moving that box, StatLab compares brightness inside and outside the predicted windows in the last 12 days. A dip above twice its standard error is labeled persistent. This assumes independent errors. A repeated dip alone cannot establish a planet.</p>
+    <h3>Find the second candidate</h3>
+    <p>Mask the first dip and two extra phase bins on each side, then repeat the search. This hides the partial crossings at both edges and can hide overlapping events too. Switch between b and c to compare their periods and choose one.</p>
+    <p>The fits, uncertainty and event counts come from the readings. The simulator’s true periods never enter the search.</p>
+  </dialog>
+  <div id="message" role="status"></div>
+  <script>/*SCRIPT*/</script>
+</body>
+</html>

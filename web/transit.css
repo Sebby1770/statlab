@@ -809,3 +809,18 @@ body.has-transit .brand {
     gap: 3px;
   }
 }
+.deepfield-entry {
+  display: inline-flex;
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.deepfield-entry:hover {
+  text-decoration: underline;
+}
+@media (max-width: 680px) {
+  .tr-meta .deepfield-entry {
+    flex-basis: 100%;
+  }
+}

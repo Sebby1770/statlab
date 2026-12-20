@@ -5,6 +5,10 @@ in this file.
 
 ## Unreleased
 
+- Added the Deepfield discovery desk with name-seeded transit simulations,
+  a two-candidate search, holdout measurements, and a portable light-curve
+  image. The same single HTML file works offline or in the mission hub.
+
 - Added Transit lab with a reproducible simulated campaign, an interactive
   phase fold, a fixed-window holdout, signal masking, shuffled searches
   and offline HTML replays. The C API and `statlab transit` command use

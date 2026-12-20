@@ -3,10 +3,73 @@
 StatLab combines a **C17** engine, a **C++17** CLI and a **browser studio**
 that works on local data.
 
+[Discover with Deepfield](https://sebby1770.github.io/statlab/deepfield.html) ·
 [Explore the transit lab](https://sebby1770.github.io/statlab/?demo=transit) ·
 [Open the A/B lab](https://sebby1770.github.io/statlab/?demo=mix) ·
 [Stress-test a forecast](https://sebby1770.github.io/statlab/?demo=stress) ·
 [Run the studio locally](#web-studio)
+
+## Discover a world in Deepfield
+
+![StatLab’s simulated Lyra 47 crossing with the folded measurements underneath](docs/deepfield.png)
+
+[Start Deepfield](https://sebby1770.github.io/murmurarium/deepfield.html)
+or [open Discover on its own](https://sebby1770.github.io/statlab/deepfield.html).
+The same [single HTML file](web/deepfield.html) opens offline, including
+on [mobile](docs/deepfield-mobile.png). From the regular studio, open
+**Transit lab → Explore Deepfield**.
+
+The star and its two transiting planets are simulated. The measurements
+change with the star name. **Change star** or supply a name in the URL,
+such as [Helio 8](https://sebby1770.github.io/statlab/deepfield.html?name=Helio%208).
+The default target, Lyra 47, has 4,261 readings over 48 days.
+
+1. Drag the planet or press **Play transit**. Each point on the light
+   curve is one reading aligned to the nearest predicted transit.
+   The white step is the fitted brightness. Orange points are the
+   final 12 days, which the search never sees.
+2. Open **View data** to inspect the periodogram and individual events.
+   Download the original readings as CSV or the fit, searched grid,
+   per-row phases and mask membership as JSON.
+3. **Mask & search again** removes the first candidate’s windows and
+   two adjacent phase bins on each side. This accounts for partial
+   crossings near the edges. It can also hide overlapping events.
+   Toggle **b** and **c** to compare the two searches.
+4. In the full mission, **Tune signal** sends only your chosen candidate
+   and its measured light curve to the radio stage. In the independent
+   version, **Save discovery** keeps the record and image together in
+   JSON. **Save image** exports the 1080 × 648 JPEG separately.
+
+| Lyra 47 fit | Period | Search depth | Holdout depth | Search events |
+| --- | ---: | ---: | ---: | ---: |
+| b | 3.483 days | 1.044% | 0.955% | 11 |
+| c | 5.837 days | 0.693% | 0.670% | 6 |
+
+The generator projects circular orbits and integrates the area covered by
+each opaque disk across a uniform stellar surface. The surface texture
+and corona are illustrations. See [Mandel and Agol](https://arxiv.org/abs/astro-ph/0210099)
+for background on transit geometry. Gaps and Gaussian measurement noise
+share a deterministic seed. The runner supplies only timestamps, fluxes,
+exclusions and period bounds to the same search used in Transit lab below.
+The regular lab’s CLI mask uses the exact fitted box. Deepfield’s wider mask
+is specific to its partial crossings.
+
+### Rebuild or embed Discover
+
+Edit [deepfield/](deepfield/), run `npm run build:deepfield` from the
+repository root, then run `npm test`. The build uses Node’s standard
+library. Tests compare the generated file with the checked-in page.
+
+The parent supplies `window.deepfieldMission` before the page script runs.
+It provides a name, a 32-bit seed, and optionally an earlier selection or
+draft. The page works in a `srcdoc` iframe with `allow-scripts` and
+`allow-downloads`. It sends `deepfield:draft` with the current selection,
+mask and cursor. Explicit confirmation sends `deepfield:complete` with
+`stage: "discover"` and a `value` containing the index, candidate name,
+period in days, duration in hours, fractional depth, fractional holdout
+depth or `null`, search event count and JPEG data URI. The parent should
+validate the sending iframe and payload before accepting any record.
+
 
 ## Find a planet in the noise
 
@@ -445,6 +508,7 @@ src/box_search.c               C period search, masking and holdout estimates
 src/main.cpp                   C++ CLI (`statlab`)
 tests/                         C++ unit + reference-value tests
 tests/js/                      Node tests for statistics and CSV handling
+deepfield/                     Offline Discover source and build script
 web/                           StatLab studio (index, CSS, JS, sample, 404)
 examples/                      Sample CSVs
 ```
