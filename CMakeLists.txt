@@ -15,7 +15,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_library(stats_core src/stats_core.c)
+add_library(stats_core src/stats_core.c src/box_search.c)
 target_include_directories(stats_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 
 if(UNIX AND NOT APPLE)
@@ -174,3 +174,12 @@ set_tests_properties(cli_mix_device PROPERTIES PASS_REGULAR_EXPRESSION
   "reversal,0.*unanimous,0.*adjusted_gap,0.001176.*crossing,0.939004")
 add_test(NAME cli_mix_invalid COMMAND statlab mix ${PROJECT_SOURCE_DIR}/examples/paired.csv)
 set_tests_properties(cli_mix_invalid PROPERTIES WILL_FAIL TRUE)
+
+add_test(NAME cli_transit COMMAND statlab transit ${PROJECT_SOURCE_DIR}/examples/transit.csv --format json)
+set_tests_properties(cli_transit PROPERTIES PASS_REGULAR_EXPRESSION
+  "\"period\":3.2000000000.*\"power\":0.4096135155.*\"validation_depth\":0.0128855176.*\"validation_inside\":43")
+add_test(NAME cli_transit_mask COMMAND statlab transit ${PROJECT_SOURCE_DIR}/examples/transit.csv --mask-first --format csv)
+set_tests_properties(cli_transit_mask PROPERTIES PASS_REGULAR_EXPRESSION
+  "period,5.5912636505.*validation_depth,0.0039944891.*masked_count,172")
+add_test(NAME cli_transit_bad COMMAND statlab transit ${PROJECT_SOURCE_DIR}/examples/transit.csv --max 20)
+set_tests_properties(cli_transit_bad PROPERTIES WILL_FAIL TRUE)

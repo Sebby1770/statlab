@@ -16,6 +16,30 @@ typedef enum StatsStatus {
   STATS_ERR_INVALID = 4
 } StatsStatus;
 
+/**
+ * Equal-weight box least squares on a time series, reserving the last
+ * quarter of elapsed time for a fixed-window depth check. Input time
+ * must increase strictly. Supply at least 24 finite pairs, |value| <=
+ * 1e100, with span/5000 <= minimum < maximum <= 0.375 * span.
+ * Excluded rows are skipped but keep the original time origin and split.
+ * A missing validation estimate or standard error is NaN.
+ */
+typedef struct StatsBoxFit {
+  double period, epoch, duration, power;
+  double depth, validation_depth, validation_se;
+  size_t train_n, train_inside, validation_n, validation_inside;
+  unsigned start_bin, width_bins;
+} StatsBoxFit;
+
+StatsStatus stats_box_search(const double *time, const double *value,
+                             size_t count, const uint8_t *excluded,
+                             double minimum, double maximum, StatsBoxFit *out);
+
+/** Set flags to 1 inside a previously fitted window. Retain all prior
+ * exclusions. Use the identical time array, including its first row. */
+StatsStatus stats_box_mask(const double *time, size_t count,
+                           const StatsBoxFit *fit, uint8_t *excluded);
+
 typedef struct StatsAudienceGroup {
   uint64_t a_total, a_conversions, b_total, b_conversions;
 } StatsAudienceGroup;

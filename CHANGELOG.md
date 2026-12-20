@@ -5,6 +5,11 @@ in this file.
 
 ## Unreleased
 
+- Added Transit lab with a reproducible simulated campaign, an interactive
+  phase fold, a fixed-window holdout, signal masking, shuffled searches
+  and offline HTML replays. The C API and `statlab transit` command use
+  the same binned box search on two-column time series.
+
 - Added the A/B lab with strict Simpson reversal detection, audience
   reweighting, a crossover replay, visitor and grouped CSV inputs, and
   self-contained interactive HTML exports. The C API and `statlab mix`

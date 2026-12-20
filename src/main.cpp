@@ -106,6 +106,7 @@ void print_help() {
   std::cout
       << "statlab - calculate summary statistics for numeric data\n\n"
       << "Usage:\n"
+      << "  statlab transit series.csv [--min 1 --max 8] [--mask-first] [--format json|csv|text]\n"
       << "  statlab mix checkout.csv [--format json|csv|text] [--precision N]\n"
       << "  statlab 1 2 3 4\n"
       << "  statlab --file examples/sample.csv\n"
@@ -1663,6 +1664,84 @@ std::vector<std::pair<std::string, double>> prediction_metrics(
           {"extrapolated", p.extrapolated}};
 }
 
+void run_transit(int argc, char **argv) {
+  if (argc < 3) throw std::runtime_error("Usage: statlab transit <CSV path or ->");
+  const std::string path = argv[2];
+  bool second = false;
+  double minimum = 1, maximum = 8;
+  int precision = 10;
+  OutputFormat format = OutputFormat::Text;
+  for (int i = 3; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == "--mask-first") {
+      second = true;
+      continue;
+    }
+    if (i + 1 >= argc) throw std::runtime_error(arg + " requires a value");
+    const std::string val = argv[++i];
+    if (arg == "--min") minimum = parse_number(val, arg);
+    else if (arg == "--max") maximum = parse_number(val, arg);
+    else if (arg == "--precision") precision = parse_precision(val);
+    else if (arg == "--format") format = parse_format(val);
+    else throw std::runtime_error("Unknown transit option: " + arg);
+  }
+  if (format == OutputFormat::Html)
+    throw std::runtime_error("transit supports text, CSV and JSON");
+  std::ifstream file;
+  if (path != "-") {
+    file.open(path);
+    if (!file) throw std::runtime_error("Could not read " + path);
+  }
+  std::istream &input = path == "-" ? std::cin : file;
+  char delimiter = 0;
+  std::vector<std::string> fields;
+  if (!read_record(input, delimiter, fields)) throw std::runtime_error("Empty CSV");
+  if (fields.front().compare(0, 3, "\xEF\xBB\xBF") == 0) fields.front().erase(0, 3);
+  if (fields.size() != 2 || fields[0] != "time" ||
+      (fields[1] != "flux" && fields[1] != "value"))
+    throw std::runtime_error("Expected two columns: time,flux or time,value");
+  std::vector<double> time, value;
+  while (read_record(input, delimiter, fields)) {
+    const std::string source = "row " + std::to_string(time.size() + 1);
+    if (fields.size() != 2) throw std::runtime_error("Expected two values in " + source);
+    time.push_back(parse_number(fields[0], source));
+    value.push_back(parse_number(fields[1], source));
+  }
+  if (input.bad()) throw std::runtime_error("Error reading time series");
+  std::vector<uint8_t> excluded(time.size());
+  StatsBoxFit fit{};
+  for (int pass = 0; pass <= static_cast<int>(second); ++pass) {
+    if (pass && stats_box_mask(time.data(), time.size(), &fit, excluded.data()) != STATS_OK)
+      throw std::runtime_error("Could not mask first candidate");
+    if (stats_box_search(time.data(), value.data(), time.size(), excluded.data(),
+                         minimum, maximum, &fit) != STATS_OK)
+      throw std::runtime_error("No usable repeating dip. Check increasing times, sample size and period range.");
+  }
+  const std::vector<std::pair<std::string, double>> metrics = {
+    {"period", fit.period}, {"epoch", fit.epoch}, {"duration", fit.duration},
+    {"power", fit.power}, {"depth", fit.depth},
+    {"validation_depth", fit.validation_depth}, {"validation_se", fit.validation_se},
+    {"train_count", fit.train_n}, {"train_inside", fit.train_inside},
+    {"validation_count", fit.validation_n}, {"validation_inside", fit.validation_inside},
+    {"masked_count", time.size() - fit.train_n - fit.validation_n},
+    {"start_bin", fit.start_bin}, {"width_bins", fit.width_bins}};
+  const bool json = format == OutputFormat::Json, csv = format == OutputFormat::Csv;
+  if (json) std::cout << "{";
+  else if (csv) std::cout << "metric,value\n";
+  else std::cout << "Repeating dip candidate, final 25% reserved for validation\n";
+  for (size_t i = 0; i < metrics.size(); ++i) {
+    const auto &[name, val] = metrics[i];
+    if (json) std::cout << (i ? ",\"" : "\"") << name << "\":";
+    else std::cout << name << (csv ? "," : ": ");
+    if (i >= 7) std::cout << static_cast<size_t>(val);
+    else if (json) print_json_number(std::cout, val, precision);
+    else if (std::isfinite(val)) print_number(std::cout, val, precision);
+    else if (!csv) std::cout << "unavailable";
+    if (!json) std::cout << '\n';
+  }
+  if (json) std::cout << "}\n";
+}
+
 /* The grouped counts schema has two denominators per record. Keep it
    separate from the single-series parser, which can skip invalid cells. */
 void run_mix(int argc, char **argv) {
@@ -2438,6 +2517,10 @@ void print_paired(const std::vector<double> &x, const std::vector<double> &y,
 
 int main(int argc, char **argv) {
   try {
+    if (argc > 1 && std::string(argv[1]) == "transit") {
+      run_transit(argc, argv);
+      return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "mix") {
       run_mix(argc, argv);
       return 0;

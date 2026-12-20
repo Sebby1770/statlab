@@ -11,6 +11,7 @@ import {
   tCdf,
   ttestRel,
 } from "./stats.js";
+import { setupTransit } from "./transit-mode.js";
 import { setupMix } from "./mix-mode.js";
 import { readData, selectRows, workingCsv } from "./dataset.js";
 import { comparison, draw, fmt } from "./charts.js";
@@ -18,6 +19,7 @@ import { createStress, diagnosticsCsv, renderStress } from "./stress-view.js";
 
 const $ = (id) => document.getElementById(id);
 const paths = {
+  transit: "M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0M1 12h22M14 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4",
   mix: "M3 5h3c5 0 7 14 12 14h3M3 19h3c5 0 7-14 12-14h3M17 2l4 3-4 3M17 16l4 3-4 3",
   stress: "M2 12h5l3-8 4 16 3-8h5",
   pointer: "M4 3l5 17 3-7 7-3zM13 13l7 7",
@@ -108,6 +110,7 @@ function theme(dark) {
     localStorage.setItem("statlab-theme", dark ? "night" : "daylight");
   } catch {}
   redraw();
+  if (transit.active()) transit.draw();
 }
 function clearSaved() {
   try {
@@ -121,7 +124,7 @@ function clearSaved() {
   }
 }
 function showView(next) {
-  if (mix.active()) return;
+  if (mix.active() || transit.active()) return;
   view = next;
   document.querySelectorAll("[data-view]").forEach((button) => {
     if (button.dataset.view === view) button.setAttribute("aria-current", "page");
@@ -462,7 +465,7 @@ function renderRows() {
 }
 
 function render() {
-  if (!source || mix.active()) return;
+  if (!source || mix.active() || transit.active()) return;
   $("title").textContent = names[view];
   $("level").hidden = view === "data" || view === "stress";
   const demo =
@@ -498,7 +501,7 @@ function render() {
 }
 
 function redraw() {
-  if (!data?.stats || mix.active()) return;
+  if (!data?.stats || mix.active() || transit.active()) return;
   for (const canvas of document.querySelectorAll(".view:not([hidden]) canvas:not([hidden])")) {
     if (canvas.id === "comparison") comparison(canvas, data);
     else if (canvas.id !== "boot" || data.boot?.length) draw(canvas, canvas.id, data);
@@ -733,8 +736,17 @@ $("download-influence").onclick = () => {
 $("save-plot").onclick = () => $("scatter").toBlob((blob) => download(blob, "regression.png"));
 $("theme").onclick = () => theme(document.documentElement.dataset.theme !== "night");
 const mix = setupMix({ download, status });
-$("mix-open").onclick = () => mix.activate();
+const transit = setupTransit({ download, status });
+$("transit-open").onclick = () => {
+  if (mix.active()) mix.deactivate();
+  transit.activate();
+};
+$("mix-open").onclick = () => {
+  if (transit.active()) transit.deactivate();
+  mix.activate();
+};
 $("export").onclick = () => {
+  if (transit.active()) return transit.export();
   if (mix.active()) return mix.export();
   if (!data) return;
   $("csv").textContent =
@@ -745,9 +757,17 @@ $("export").onclick = () => {
 };
 for (const id of ["html", "csv", "json", "markdown"]) $(id).onclick = () => exportData(id);
 $("import").onclick = $("source").onclick = () => {
+  if (transit.active()) return transit.openImport();
   if (mix.active()) return mix.openImport();
   $("error").textContent = "";
   $("load").showModal();
+};
+$("transit-regular").onclick = () => {
+  $("transit-input").close();
+  transit.deactivate();
+  showView("regression");
+  $("paste").value = $("transit-paste").value;
+  $("import").click();
 };
 $("mix-regular").onclick = () => {
   $("mix-import").close();
@@ -776,6 +796,7 @@ $("launch-demo").onclick = $("cohorts").onclick = () => example("cohorts");
 for (const button of document.querySelectorAll("[data-view]")) {
   button.onclick = () => {
     if (mix.active()) mix.deactivate();
+    if (transit.active()) transit.deactivate();
     showView(button.dataset.view);
   };
 }
@@ -822,6 +843,7 @@ window.ondrop = (event) => {
   document.body.classList.remove("drag");
   $("save").close();
   const file = event.dataTransfer.files[0];
+  if (transit.active()) return transit.drop(file, event.dataTransfer.getData("text/plain"));
   if (mix.active()) return mix.drop(file, event.dataTransfer.getData("text/plain"));
   if (file) importData(() => file.text(), file.name);
   else importData(() => event.dataTransfer.getData("text/plain"), "Dropped text", true);
@@ -841,16 +863,19 @@ document.onkeydown = (event) => {
       $("theme").click();
       break;
     case "e":
-      if (mix.active()) mix.export();
+      if (transit.active()) transit.export();
+      else if (mix.active()) mix.export();
       else exportData("json");
       break;
     case "s":
       if (mix.active()) mix.deactivate();
+      if (transit.active()) transit.deactivate();
       example();
       break;
   }
 };
 const demoKind = new URLSearchParams(location.search).get("demo");
+if (demoKind === "transit") transit.activate();
 if (demoKind === "mix" || demoKind === "device") mix.activate(demoKind);
 try {
   theme(localStorage.getItem("statlab-theme") === "night");
@@ -864,10 +889,10 @@ try {
     $("remember").checked = true;
     $("forget").hidden = false;
   } else {
-    if (!demoKind) mix.activate();
+    if (!demoKind) transit.activate();
     example("cohorts", true);
   }
 } catch {
-  if (!demoKind) mix.activate();
+  if (!demoKind) transit.activate();
   example("cohorts", true);
 }

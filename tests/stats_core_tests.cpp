@@ -1097,6 +1097,40 @@ int main() {
     CHECK(result.unanimous == -1); // Errors leave the previous output intact.
   }
 
+  {
+    // An exact five-percent box, wrapping through zero phase. The last
+    // quarter has a deliberately shallower signal at the same phase.
+    std::vector<double> time, value;
+    for (int i = 0; i <= 3200; ++i) {
+      time.push_back(i / 40.0);
+      const int b = i % 160;
+      value.push_back((b < 4 || b >= 156) ? (i <= 2400 ? 8.0 : 9.0) : 10.0);
+    }
+    StatsBoxFit result{};
+    const auto n = time.size();
+    CHECK(stats_box_search(time.data(), value.data(), n, nullptr, 4, 6, &result) == STATS_OK);
+    CHECK(close_to(result.period, 4));
+    CHECK(close_to(result.power, 1));
+    CHECK(close_to(result.depth, 2));
+    CHECK(close_to(result.validation_depth, 1));
+    CHECK(close_to(result.validation_se, 0));
+    CHECK(close_to(result.epoch, 0));
+    CHECK(result.start_bin == 156 && result.width_bins == 8);
+    std::vector<uint8_t> flags(n);
+    flags[8] = 1;
+    CHECK(stats_box_mask(time.data(), n, &result, flags.data()) == STATS_OK);
+    CHECK(flags[0] && flags[3] && !flags[4] && flags[8] && flags[156]);
+    CHECK(stats_box_search(time.data(), value.data(), n, flags.data(), 4, 6, &result) == STATS_ERR_INVALID);
+    CHECK(stats_box_search(time.data(), value.data(), n, nullptr, 4, 2, &result) == STATS_ERR_INVALID);
+    CHECK(stats_box_search(time.data(), value.data(), n, nullptr, 0, 4, &result) == STATS_ERR_INVALID);
+    CHECK(stats_box_search(time.data(), value.data(), n, nullptr, 2, 4, nullptr) == STATS_ERR_NULL);
+    CHECK(stats_box_search(time.data(), value.data(), 0, nullptr, 4, 6, &result) == STATS_ERR_EMPTY);
+    time[2] = time[1];
+    CHECK(stats_box_mask(time.data(), n, &result, flags.data()) == STATS_ERR_INVALID);
+    CHECK(stats_box_search(time.data(), value.data(), n, nullptr, 4, 6, &result) == STATS_ERR_INVALID);
+    CHECK(close_to(result.period, 4)); // Earlier failures leave the fit unchanged.
+  }
+
   if (failures != 0) {
     std::cerr << failures << " check(s) failed\n";
     return 1;

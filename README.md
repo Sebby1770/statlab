@@ -3,9 +3,105 @@
 StatLab combines a **C17** engine, a **C++17** CLI and a **browser studio**
 that works on local data.
 
+[Explore the transit lab](https://sebby1770.github.io/statlab/?demo=transit) ·
 [Open the A/B lab](https://sebby1770.github.io/statlab/?demo=mix) ·
 [Stress-test a forecast](https://sebby1770.github.io/statlab/?demo=stress) ·
 [Run the studio locally](#web-studio)
+
+## Find a planet in the noise
+
+![Transit lab with a simulated crossing, a folded light curve, and a separate time window for validation](docs/transit.png)
+
+The **Transit lab** starts with a simulated 42-day campaign. See the
+[mobile view](docs/transit-mobile.png) for its compact layout. The star,
+planet silhouettes and measurements are all synthetic. Each dot is one
+of 3,586 readings. The camera misses two stretches of time and skips
+some exposures. The first 31.5 days determine the fit. StatLab keeps the
+remaining 10.5 days out of the search and checks whether the predicted
+windows dim again.
+
+1. Press **Play** or drag the silhouette. The chart lines up readings
+   by their distance in time from the nearest predicted dip. The white
+   step shows the fitted levels. Teal dots come from the search, orange
+   dots from the holdout. Choose any event below to highlight one cycle.
+2. Click a peak in **Period search**, try **½×** or **2×**, or type
+   a period. These alternatives can also line up some of the dips.
+   Select **Strongest peak** to return to the best score.
+3. Select **Mask & search again**. The first fit hides 172 readings and
+   reveals a weaker signal. **Undo** restores the prior fit and data.
+4. Try **High noise** and **Noise only**. Even noise has a highest peak.
+   **Shuffle & search ×19** compares the original search maximum with
+   19 complete searches after shuffling values across timestamps.
+5. Select **Export → Interactive HTML replay** to share the entire
+   experiment offline. Exports include the source readings. Review them
+   before sharing. The original CSV can be loaded directly into the CLI.
+   The folded CSV adds cycle, time offset, partition and mask membership.
+   JSON includes all grid fits, per-event evidence and any shuffle results.
+
+| Simulated experiment | Best period | Search depth | Holdout depth ± 1 SE |
+| --- | ---: | ---: | ---: |
+| Twin transits | 3.200 days | 1.315% | 1.289% ± 0.052% |
+| First signal masked | 5.591 days | 0.504% | 0.399% ± 0.077% |
+| Noise only | 3.066 days | 0.237% | −0.039% ± 0.067% |
+
+The [reproducible fixture](examples/transit.csv) uses seed 728014,
+a 15-minute nominal cadence and independent Gaussian noise with standard
+deviation 0.0032. The high-noise setting uses 0.012. Two trapezoids with
+periods of 3.2 and 5.6 days simulate dimming. The search receives only
+the time series and period limits. The on-screen illustration approximates
+the radius ratio using the square root of relative depth, with display
+limits for legibility. The disk texture is decorative.
+
+### Analyze a repeating drop in any series
+
+Choose **Transit lab → Import data** and paste or drop a CSV with headers
+`time,flux` for days and normalized brightness, or `time,value` for any
+numeric measurement. For example, use elapsed hours and service throughput
+to look for recurring slowdowns. Periods have the same units as time.
+A row is one reading. Keep timestamps strictly increasing and omit missing
+observations. No interpolation or automatic detrending is applied.
+
+Use 24–25,000 rows in the browser, with at least 16 search points. Set
+the minimum period to at least the time span divided by 5,000, and the
+maximum to at most 37.5% of the span. The command line defaults to 1 and
+8, accepts `-` for standard input and uses the same two-column format.
+
+```sh
+./build/statlab transit examples/transit.csv --format json
+./build/statlab transit examples/transit.csv --mask-first --format csv
+./build/statlab transit readings.csv --min 2 --max 12
+```
+
+### Method and limits
+
+The C17 API (`stats_box_search` and `stats_box_mask`) and browser implement
+an equal-weight, binned version of [box least squares](https://arxiv.org/abs/astro-ph/0206099).
+For each of 3,137 evenly spaced frequencies, they try every circular
+start position in 160 phase bins with widths of 3, 5, 8, 12 and 16 bins.
+The box must contain at least five readings spanning two events, with
+at least ten readings outside it. The score is the fraction of search
+variance removed by fitting separate means inside and outside.
+The frequency grid can miss very narrow dips or favor a harmonic.
+See [Astropy’s BLS notes](https://docs.astropy.org/en/stable/timeseries/bls.html)
+for background on phase folding and the periodogram.
+
+Depth is the outside mean minus the inside mean. A negative value
+indicates brightening. In the holdout, the fitted period and phase stay
+fixed. StatLab estimates the standard error of depth as
+`sqrt(s²_in/n_in + s²_out/n_out)` using sample variances. It needs
+two measurements in each group. An unavailable estimate is `null` in JSON.
+A positive depth above twice its standard error gets a descriptive
+persistence label. The C API and CLI report depths in original value units.
+
+Independent errors are assumed. Time-correlated noise can invalidate
+both the standard errors and the exchangeability assumption behind the
+shuffle comparison. Nineteen shuffles give a coarse comparison only.
+Tuning after inspecting the holdout limits its value as a check. Masking
+also hides overlapping dips. [NASA’s transit overview](https://science.nasa.gov/exoplanets/whats-a-transit/)
+explains why an orbiting body can dim a star. [Other phenomena can mimic
+that signal](https://science.nasa.gov/people/dennis-michael-conti/), so
+a periodogram peak alone cannot establish a planet.
+
 
 ![Audience flow from each variant to a shared mix of checkout visitors](docs/audience-mix.png)
 
@@ -225,7 +321,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). A fresh session opens
-the synthetic checkout test. A/B counts stay in their own tab session.
+the simulated transit campaign. Transit and A/B data stay separate in this tab.
 Switch to **Stress test**, **Regression**, **Distribution** or **Data** to
 work on a regular table. These four views share the same dataset. Use
 **Import data** there to switch examples, choose a file or paste a table.
@@ -262,8 +358,9 @@ measurement units support them.
 Files are processed in the browser. **Remember locally** stores the source
 in browser storage between visits. Clear it from the import dialog. Switching
 to an example clears the remembered file. Theme choice persists separately.
-Use **S** for the solar example, **E** for JSON, **D** for the theme, and
-**Ctrl/⌘ + Enter** to submit pasted data.
+Use **S** for the solar example, **D** for the theme, and **Ctrl/⌘ + Enter**
+to submit pasted data. **E** opens the export menu in Transit lab and A/B
+lab, and downloads JSON from the four regular table views.
 
 ![StatLab fitting a regression with a prediction band to the sample solar data](docs/studio.png)
 
@@ -336,12 +433,15 @@ matches those C goldens for mean, median, stddev, Pearson, OLS,
 Mann–Whitney, ECDF, ACF, two-sample KS, paired *t*, and the normal pdf
 on shared fixtures. Native and JavaScript tests also cover hand-calculated
 prediction bounds, incomplete rows, heavy tails and degenerate fits.
+The transit tests cover a hand-built box that wraps across zero phase,
+validation isolation and recovery of both simulated signals.
 
 ## Layout
 
 ```text
 include/stats_core.h           C API
 src/stats_core.c               C statistics implementation
+src/box_search.c               C period search, masking and holdout estimates
 src/main.cpp                   C++ CLI (`statlab`)
 tests/                         C++ unit + reference-value tests
 tests/js/                      Node tests for statistics and CSV handling

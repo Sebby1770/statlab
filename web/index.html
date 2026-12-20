@@ -6,17 +6,19 @@
     <title>StatLab · Statistics studio</title>
     <meta
       name="description"
-      content="Explore local CSV files with interactive A/B audience analysis, regression, prediction intervals, distribution plots and exportable statistics."
+      content="Explore local CSV files with a transit period search, interactive A/B audience analysis, regression, prediction intervals, distribution plots and exportable statistics."
     />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./studio.css" data-replay />
+    <link rel="stylesheet" href="./studio.css" data-replay data-transit />
     <link rel="stylesheet" href="./mix.css" data-replay />
+    <link rel="stylesheet" href="./transit.css" data-transit />
   </head>
   <body>
     <a class="skip" href="#studio">Skip to analysis</a>
     <header class="mast">
       <div class="brand"><img src="./favicon.svg" width="32" height="32" alt="" />StatLab</div>
       <nav aria-label="Analysis views">
+        <button id="transit-open"><i data-icon="transit"></i>Transit lab</button>
         <button id="mix-open"><i data-icon="mix"></i>A/B lab</button>
         <button data-view="stress"><i data-icon="stress"></i>Stress test</button>
         <button data-view="regression"><i data-icon="regression"></i>Regression</button>
@@ -41,6 +43,59 @@
         </button>
       </div>
     </header>
+    <main id="transit-host" hidden></main>
+    <dialog id="transit-input" aria-labelledby="transit-import-title">
+      <div class="bar">
+        <h2 id="transit-import-title">Import a time series</h2>
+        <button class="icon close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <p>
+        Use <code>time,flux</code> for days and normalized brightness or <code>time,value</code> for
+        any numeric series. Keep timestamps increasing. Gaps are allowed.
+      </p>
+      <p>
+        Search for short repeating dips. Choose periods in the same units as time. The longest
+        period can be up to 37.5% of the time span.
+      </p>
+      <div class="tr-row">
+        <label>Minimum period<input type="number" min="0" step="any" id="transit-min" /></label>
+        <label>Maximum period<input type="number" min="0" step="any" id="transit-max" /></label>
+      </div>
+      <textarea
+        id="transit-paste"
+        rows="7"
+        aria-label="Time series CSV"
+        placeholder="Paste 24–25,000 rows or drop a CSV…"
+        spellcheck="false"
+      ></textarea>
+      <button id="transit-sample" class="link">Fill with simulated readings</button>
+      <p role="alert" id="transit-error"></p>
+      <input type="file" id="transit-file" accept=".csv,.tsv,text/csv,text/plain" hidden />
+      <div class="bar">
+        <button id="transit-browse"><i data-icon="import"></i>Choose file</button>
+        <button id="transit-search" class="primary">Run search</button>
+      </div>
+      <p>
+        Data stays in this tab.
+        <button class="link" id="transit-regular">Import a regular table instead</button>
+      </p>
+    </dialog>
+    <dialog id="transit-output" aria-labelledby="transit-export-title">
+      <div class="bar">
+        <h2 id="transit-export-title">Export experiment</h2>
+        <button class="icon close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <button id="transit-html" class="primary">
+        <i data-icon="transit"></i>Interactive HTML replay
+      </button>
+      <button id="transit-raw"><i data-icon="data"></i>Original time series CSV</button>
+      <button id="transit-fold"><i data-icon="data"></i>Folded samples and masks CSV</button>
+      <button id="transit-json"><i data-icon="code"></i>Full analysis JSON</button>
+      <p>
+        The replay works offline and includes all readings, your current fit and the masking
+        history. Review the underlying data before sharing.
+      </p>
+    </dialog>
     <main id="mix-host" hidden></main>
     <dialog id="mix-import" aria-labelledby="mix-heading">
       <div class="bar">
