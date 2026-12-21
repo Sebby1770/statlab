@@ -446,11 +446,17 @@ export function observationRenderer(model) {
     marker.drawImage(staticLayer, 0, 0, live.w, live.h);
     return body(marker, live, cursor);
   }
-  function plate(state) {
-    const [c, ctx] = layer(1080, 648, 1);
+  function plate(state, drawSpectrum) {
+    const [c, ctx] = layer(1080, drawSpectrum ? 960 : 648, 1);
     const g = arrange(1080, 648, 1, state.index, state.signal, true);
     paint(ctx, g, state);
     body(ctx, g, 0.12);
+    if (drawSpectrum) {
+      ctx.save();
+      ctx.translate(0, 648);
+      drawSpectrum(ctx, 1080, 312);
+      ctx.restore();
+    }
     return c.toDataURL("image/jpeg", 0.9);
   }
   function cursorAt(clientX) {

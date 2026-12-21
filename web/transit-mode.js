@@ -93,7 +93,10 @@ export function setupTransit({ download, status }) {
     discover.target = "_blank";
     discover.rel = "noopener";
     discover.textContent = "Explore Deepfield ↗";
-    root.querySelector(".tr-meta").append(discover);
+    const spectroscopy = discover.cloneNode(false);
+    spectroscopy.href = "./deepfield.html?lab=spectrum";
+    spectroscopy.textContent = "Spectroscopy ↗";
+    root.querySelector(".tr-meta").append(discover, spectroscopy);
     $("export").disabled = false;
     input.close();
     $("transit-paste").value = "";

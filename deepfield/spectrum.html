@@ -1,0 +1,88 @@
+  <main id="sp-desk" hidden>
+    <section id="sp-stage" aria-label="Transmission spectrum">
+      <div id="sp-horizon">
+        <canvas id="sp-world" aria-hidden="true"></canvas>
+        <div class="row">
+          <button id="sp-back">← Transits</button>
+          <span class="overline">Simulation</span>
+        </div>
+        <div>
+          <div class="overline">Atmospheric survey</div>
+          <h1 id="sp-name"></h1>
+        </div>
+      </div>
+      <div id="sp-chart">
+        <div class="row">
+          <h2>Transmission spectrum</h2>
+          <button id="sp-export" class="subtle">CSV ↓</button>
+        </div>
+        <div id="sp-key">
+          <span>● Data ± 1σ</span>
+          <span>━ Full fit</span>
+          <button id="sp-omit" aria-pressed="true"></button>
+          <span id="sp-cost"></span>
+        </div>
+        <div id="sp-plane">
+          <canvas id="sp-plot" aria-hidden="true"></canvas>
+          <input id="sp-probe" type="range" min="0" max="220" value="105" aria-label="Probe wavelength">
+        </div>
+        <output id="sp-read" for="sp-probe"></output>
+      </div>
+    </section>
+    <section id="sp-controls" aria-label="Atmosphere controls">
+      <div>
+        <div class="row">
+          <div class="overline">Spectrometer</div>
+          <button class="subtle" id="sp-method" aria-haspopup="dialog">Method &amp; fits ↗</button>
+        </div>
+        <h2>Choose a molecule</h2>
+        <p>Focus a quarter of the observing time on its absorption bands.</p>
+        <div id="sp-targets" role="group" aria-label="Target molecule"></div>
+      </div>
+      <div id="sp-light">
+        <div class="row">
+          <label for="sp-exposure">Exposure</label>
+          <button id="sp-play" title="Stack one simulated minute at a time">▶ Stack</button>
+          <output for="sp-exposure" id="sp-minutes"></output>
+        </div>
+        <input type="range" id="sp-exposure" min="1" max="60" value="10" step="1">
+        <div class="row">
+          <button class="subtle" id="sp-short">1 min</button>
+          <span id="sp-noise"></span>
+          <button class="subtle" id="sp-long">60 min</button>
+        </div>
+      </div>
+      <div id="sp-outcome">
+        <div class="row"><h2 id="sp-molecule"></h2><span id="sp-status" role="status"></span></div>
+        <div class="row"><span>Band strength</span><strong id="sp-amplitude"></strong></div>
+        <div class="row"><span>Split evidence</span><strong id="sp-score"></strong></div>
+        <div id="sp-bar"><b></b></div>
+        <p id="sp-detail"></p>
+      </div>
+      <div>
+        <div id="sp-gases" aria-live="polite"></div>
+        <button id="sp-confirm" class="primary"></button>
+        <div class="footer">
+          <button id="sp-clear" class="subtle">Remove scan</button>
+          <button id="sp-photo" class="subtle">Save image ↓</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="sp-info" aria-labelledby="sp-heading">
+    <div class="row"><h2 id="sp-heading">Inside the spectrum</h2><button data-close aria-label="Close">×</button></div>
+    <p>Starlight passes through the atmospheric rim during a transit. At wavelengths a gas absorbs, the planet blocks more light. Each dot is simulated excess transit depth in parts per million (ppm), relative to the broad transit measurement.</p>
+    <h3>Test the missing molecule</h3>
+    <p id="sp-diff"></p>
+    <p>StatLab fits a baseline, a slope and six overlapping templates at once. The dotted line refits everything except your target. A large increase in weighted squared error (Δχ²) means the target helps the fit. Check its sign too.</p>
+    <table>
+      <thead><tr><th>Gas</th><th>ppm ± SE</th><th>Even</th><th>Odd</th><th>Score</th></tr></thead>
+      <tbody id="sp-table"></tbody>
+    </table>
+    <h3>Check both halves</h3>
+    <p>Fit alternating wavelength channels separately. A gas passes at 95% evidence, when the amplitude in both fits exceeds about 3.09 standard errors. The score is max(0, 1 − 6 exp(−z²/2)) for the weaker positive z, or zero if either estimate is negative.</p>
+    <p>This conservative screen allows six tests in one preset scan. It is not a probability that a gas exists. Trying settings after seeing results is exploratory. Simplified bands and independent Gaussian noise cannot establish a real atmosphere or life.</p>
+    <h3>Use the instrument</h3>
+    <p>Drag across the spectrum or use the arrow keys. Shading shows the target bands. The false-color strip darkens where the fitted transit deepens. Press Stack to add simulated one-minute frames up to 60 minutes. Longer exposures combine the same seeded frames, down to a 9 ppm calibration floor. The evidence can rise or fall as new measurements arrive.</p>
+    <div class="downloads"><button id="sp-json">Fit JSON ↓</button><button id="sp-csv">Channels CSV ↓</button></div>
+  </dialog>

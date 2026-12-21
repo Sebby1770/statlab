@@ -17,7 +17,7 @@
       <a href="https://sebby1770.github.io/murmurarium/deepfield.html" target="_blank" rel="noopener">Full mission ↗</a>
     </div>
   </header>
-  <main>
+  <main id="transit-desk">
     <section id="scope" aria-label="Observation">
       <div id="view">
         <canvas id="sky" role="img" aria-label="Illustrated transit aligned with the measured folded light curve"></canvas>
@@ -57,6 +57,7 @@
         <div id="hint">Hide this dip and search the remaining readings for a second candidate.</div>
         <button id="mask"><svg viewBox="0 0 22 22"><circle cx="9.2" cy="9.2" r="6.2"/><path d="m14 14 5 5m-13-10h6"/></svg>Mask &amp; search again</button>
         <button id="reset" hidden>Remove mask</button>
+        <button id="open-spectrum"><i aria-hidden="true"></i><span id="sp-link">Scan atmosphere</span></button>
         <button id="confirm"></button>
       </div>
       <div class="footer">
@@ -66,6 +67,7 @@
       </div>
     </section>
   </main>
+<!--SPECTRUM-->
   <dialog id="input-dialog" aria-labelledby="rename-label">
     <div class="row"><h2 id="rename-label">Choose another star</h2><button data-close aria-label="Close">×</button></div>
     <p>Each name generates a repeatable two-planet simulation. The first search scans the strongest dip.</p>

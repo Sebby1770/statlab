@@ -5,6 +5,11 @@ in this file.
 
 ## Unreleased
 
+- Added an optional offline Deepfield spectrometer for each candidate.
+  It stacks seeded frames, refits six overlapping templates, compares
+  alternating wavelength channels and exports a combined discovery
+  image, mission record, channel CSV and full fit JSON.
+
 - Added the Deepfield discovery desk with name-seeded transit simulations,
   a two-candidate search, holdout measurements, and a portable light-curve
   image. The same single HTML file works offline or in the mission hub.

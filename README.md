@@ -4,6 +4,7 @@ StatLab combines a **C17** engine, a **C++17** CLI and a **browser studio**
 that works on local data.
 
 [Discover with Deepfield](https://sebby1770.github.io/statlab/deepfield.html) ·
+[Scan an atmosphere](https://sebby1770.github.io/statlab/deepfield.html?lab=spectrum) ·
 [Explore the transit lab](https://sebby1770.github.io/statlab/?demo=transit) ·
 [Open the A/B lab](https://sebby1770.github.io/statlab/?demo=mix) ·
 [Stress-test a forecast](https://sebby1770.github.io/statlab/?demo=stress) ·
@@ -35,10 +36,13 @@ The default target, Lyra 47, has 4,261 readings over 48 days.
    two adjacent phase bins on each side. This accounts for partial
    crossings near the edges. It can also hide overlapping events.
    Toggle **b** and **c** to compare the two searches.
-4. In the full mission, **Tune signal** sends only your chosen candidate
-   and its measured light curve to the radio stage. In the independent
-   version, **Save discovery** keeps the record and image together in
-   JSON. **Save image** exports the 1080 × 648 JPEG separately.
+4. Optionally **Scan atmosphere** for the selected world. **← Transits**
+   keeps the scan attached to that candidate. **Remove scan** discards it.
+5. In the full mission, **Tune signal** sends your chosen candidate and
+   its measurements to the radio stage. In the independent version,
+   **Save discovery** keeps the record and image together in JSON.
+   **Save image** exports the JPEG separately at 1080 × 648 pixels,
+   or 1080 × 960 with spectroscopy.
 
 | Lyra 47 fit | Period | Search depth | Holdout depth | Search events |
 | --- | ---: | ---: | ---: | ---: |
@@ -54,6 +58,73 @@ exclusions and period bounds to the same search used in Transit lab below.
 The regular lab’s CLI mask uses the exact fitted box. Deepfield’s wider mask
 is specific to its partial crossings.
 
+### Scan a simulated atmosphere
+
+![The Lyra 47 b atmosphere, simulated measurements, six candidate gases and their evidence scores](docs/spectroscopy.png)
+
+[Open the spectrometer](https://sebby1770.github.io/statlab/deepfield.html?lab=spectrum)
+or choose **Transit lab → Spectroscopy** in the studio. The
+[mobile view](docs/spectroscopy-mobile.png) uses the same controls.
+All follow-up spectra come from simulated planets. This experiment uses
+the fitted transit depth for its baseline and signal scale. It does
+not interpret an uploaded brightness time series as spectroscopy.
+
+**Try a controlled comparison.** Select CO₂ for Lyra 47 b. Set **1 min**,
+then press **Stack**. Watch the line near 4.30 μm as new frames arrive.
+Pause or use the slider to inspect ten minutes. Toggle **Without CO₂**
+to see how well the remaining gases can explain that peak. Go back to
+**Transits → Mask & search again**, then **Scan atmosphere** on c. Try
+CO₂ there for a full hour. The same test gives different results.
+
+| CO₂ focus | Lyra 47 b | Lyra 47 c |
+| --- | --- | --- |
+| 1 min | No gases pass | No gases pass |
+| 10 min | H₂O, CO₂, CH₄ | H₂O |
+| 60 min | H₂O, CO₂, CH₄ | H₂O, CH₄ |
+
+Drag over the chart or use the arrow keys for a reading, its one-sigma
+noise and the fitted value. The vertical scale shows **excess depth**
+in parts per million relative to the transit baseline. The strip below
+is a false-color guide to wavelength, darkened by the fitted absorption.
+**CSV** exports all 221 channels with absolute depths, uncertainties,
+both fits, the target profile and observing weights. **Method & fits**
+shows both split tests, model diagnostics and a detailed JSON download.
+
+#### What the evidence measures
+
+- The simulated instrument covers 0.60 to 5.00 μm in 0.02 μm steps.
+  Each candidate has a reproducible mixture, slope and noise realization.
+  Water and one other gas have strong injected signals, two have weaker
+  signals and two are absent. The fitter never reads these amplitudes.
+- Three quarters of the exposure cover the whole range evenly. The rest
+  follows the target template. For a channel with relative allocation
+  `w` and `m` one-minute frames, measurement variance is
+  `9² + readNoise² / (m × w)` in ppm². Frames accumulate in order.
+  Changing targets reuses the random draws to make the designs comparable.
+  The 9 ppm calibration offset is fixed per channel throughout a stack.
+- Weighted least squares uses a QR factorization to fit a constant,
+  slope and six signed amplitudes. The dashed curve drops only the
+  target, then refits the other coefficients. The increase in χ² equals
+  the squared full-fit target amplitude divided by its variance. A large
+  change alone does not establish a **positive** absorption feature.
+- Refit independently on alternating channels. Let `z` be the smaller
+  signed amplitude divided by its own standard error across these two
+  fits, clipped below at zero. The score is
+  `max(0, 1 − 6 × exp(−z² / 2))`. A score ≥ 95% requires both estimates
+  to exceed about 3.09 standard errors. This conservative Gaussian tail
+  bound allows six templates for one fixed scan. It does not adjust for
+  repeated choices of exposure or target. Scores can drop as frames
+  accumulate. They are not posterior probabilities of gas presence.
+
+This educational model uses independent Gaussian errors and broad,
+illustrative bands. It cannot establish a real atmosphere or life.
+For the approximate locations of bands, see the
+[overview of atmospheric spectra](https://pmc.ncbi.nlm.nih.gov/articles/PMC6016572/),
+[CH₄ observations](https://arxiv.org/abs/2403.03325),
+[NH₃ modeling](https://iopscience.iop.org/article/10.3847/1538-4357/ac29be)
+and [CO observations](https://arxiv.org/abs/2304.11994).
+Widths, strengths and noise levels are specific to this simulation.
+
 ### Rebuild or embed Discover
 
 Edit [deepfield/](deepfield/), run `npm run build:deepfield` from the
@@ -64,11 +135,20 @@ The parent supplies `window.deepfieldMission` before the page script runs.
 It provides a name, a 32-bit seed, and optionally an earlier selection or
 draft. The page works in a `srcdoc` iframe with `allow-scripts` and
 `allow-downloads`. It sends `deepfield:draft` with the current selection,
-mask and cursor. Explicit confirmation sends `deepfield:complete` with
+mask, cursor, a two-element `spectra` array of optional settings and a
+`spectrumOpen` flag. Explicit confirmation sends `deepfield:complete` with
 `stage: "discover"` and a `value` containing the index, candidate name,
 period in days, duration in hours, fractional depth, fractional holdout
 depth or `null`, search event count and JPEG data URI. The parent should
 validate the sending iframe and payload before accepting any record.
+
+The optional `value.spectrum` includes `target`, `exposure` in seconds
+(60 to 3,600 in whole minutes), `confidence` for the selected target
+(0–1) and `gases`, the array of passing templates. Keys are `H2O`,
+`CO2`, `CH4`, `O2`, `NH3` and `CO`. The array may be empty or exclude
+the target. Only target and exposure are needed for replay. The desk
+recomputes evidence from the seed and candidate. Existing transit-only
+records continue to work and omit the spectrum field.
 
 
 ## Find a planet in the noise

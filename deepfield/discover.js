@@ -46,6 +46,14 @@ export function discover(model, renderer, incoming) {
   function draw() {
     if (state) displayTime(renderer.redraw(state));
   }
+  const follow = spectrumDesk({
+    engine: spectrumEngine(),
+    plot: spectrumPlot(),
+    save,
+    saveDraft,
+    stop,
+    draw,
+  });
   function saveDraft() {
     if (!embedded) return;
     window.parent.postMessage(
@@ -56,6 +64,7 @@ export function discover(model, renderer, incoming) {
           index: state.index,
           unlocked: results.length === 2,
           cursor: state.cursor,
+          ...follow.draft(),
         },
       },
       "*",
@@ -115,9 +124,10 @@ export function discover(model, renderer, incoming) {
       '"/></svg>';
     $("confirm").title =
       (embedded ? "Send to the radio" : "Save record and image for") + " · " + planet;
+    follow.select(state);
     draw();
   }
-  function start(name, seed, draft, selected) {
+  function start(name, seed, draft, selected, previous) {
     const next = model.simulate(seed);
     const first = model.search(next);
     campaign = next;
@@ -125,6 +135,7 @@ export function discover(model, renderer, incoming) {
     const chooseSecond = selected === 1 || (selected !== 0 && draft?.index === 1);
     if (chooseSecond || draft?.unlocked) results.push(model.search(next, first));
     state = { name, seed };
+    follow.reset(selected, previous, draft);
     const cursor =
       Number.isFinite(draft?.cursor) && Math.abs(draft.cursor) <= 1 ? draft.cursor : 0.13;
     select(chooseSecond ? 1 : 0, cursor);
@@ -138,8 +149,10 @@ export function discover(model, renderer, incoming) {
     setTimeout(() => URL.revokeObjectURL(href), 10000);
   }
   function snapshot() {
-    const image = renderer.plate(state);
-    return model.record(state.name, state.index, state.signal, image);
+    const image = renderer.plate(state, follow.plate());
+    const value = model.record(state.name, state.index, state.signal, image);
+    if (follow.record()) value.spectrum = follow.record();
+    return value;
   }
   function spectrum() {
     const canvas = $("spectrum"),
@@ -335,7 +348,7 @@ export function discover(model, renderer, incoming) {
   $("download").onclick = () => {
     stop();
     const a = document.createElement("a");
-    a.href = renderer.plate(state);
+    a.href = renderer.plate(state, follow.plate());
     a.download = "deepfield-" + state.seed + "-" + (state.index ? "c" : "b") + ".jpg";
     a.click();
   };
@@ -359,7 +372,11 @@ export function discover(model, renderer, incoming) {
         ),
         "discovery.json",
       );
-      notice("Saved the candidate and light curve in one JSON record.");
+      notice(
+        value.spectrum
+          ? "Saved transit and spectrum in one JSON record."
+          : "Saved the candidate and light curve in one JSON record.",
+      );
     }
   };
   document.addEventListener("visibilitychange", () => {
@@ -370,7 +387,12 @@ export function discover(model, renderer, incoming) {
   const seed = Number.isInteger(input.seed) ? input.seed >>> 0 : model.seedFor(name);
   $("local").hidden = embedded;
   document.body.classList.toggle("embedded", embedded);
-  start(name, seed, input.draft, input.discover?.index);
+  start(name, seed, input.draft, input.discover?.index, input.discover?.spectrum);
+  if (
+    input.draft?.spectrumOpen ||
+    (!embedded && new URLSearchParams(location.search).get("lab") === "spectrum")
+  )
+    follow.show(false);
   const obs = new ResizeObserver(() => {
     draw();
     if ($("data-dialog").open) spectrum();
