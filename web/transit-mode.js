@@ -96,7 +96,15 @@ export function setupTransit({ download, status }) {
     const spectroscopy = discover.cloneNode(false);
     spectroscopy.href = "./deepfield.html?lab=spectrum";
     spectroscopy.textContent = "Spectroscopy ↗";
-    root.querySelector(".tr-meta").append(discover, spectroscopy);
+    const moon = discover.cloneNode(false);
+    moon.href = "./deepfield.html?lab=moon";
+    moon.textContent = "Moonfall ↗";
+    const links = document.createElement("div");
+    links.className = "deepfield-links";
+    links.setAttribute("role", "group");
+    links.setAttribute("aria-label", "Deepfield instruments");
+    links.append(discover, spectroscopy, moon);
+    root.querySelector(".tr-meta").append(links);
     $("export").disabled = false;
     input.close();
     $("transit-paste").value = "";

@@ -819,8 +819,15 @@ body.has-transit .brand {
 .deepfield-entry:hover {
   text-decoration: underline;
 }
-@media (max-width: 680px) {
-  .tr-meta .deepfield-entry {
-    flex-basis: 100%;
+.deepfield-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+}
+@media (min-width: 356px) and (max-width: 680px) {
+  .tr-meta .deepfield-links {
+    flex-basis: calc(100% + 155px);
+    margin: 7px -155px 0 0;
   }
 }

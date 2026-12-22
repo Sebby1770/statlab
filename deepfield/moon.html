@@ -1,0 +1,99 @@
+  <main id="moon-desk" hidden>
+    <section id="moon-stage" aria-label="Orbit and timing observations">
+      <div id="moon-sky">
+        <canvas id="moon-scene" role="img" aria-label="Simulated orbit. The bright dot marks the near side of the orbit."></canvas>
+        <div class="row">
+          <button id="moon-back">← Transits</button>
+          <span class="overline">Simulation</span>
+        </div>
+        <div class="moon-caption">
+          <div class="overline">Moonfall</div>
+          <div id="moon-parent"></div>
+          <span id="moon-position"></span>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="moon-play" aria-label="Play orbit">▶</button>
+        <input type="range" id="moon-seek" min="0" max="1000" value="0" aria-label="Preview orbit">
+        <output id="moon-clock" for="moon-seek" aria-live="off"></output>
+      </div>
+      <div id="moon-data">
+        <div class="row">
+          <h2>Echo timing</h2>
+          <div id="moon-charts" role="group" aria-label="Plot type">
+            <button id="moon-time" aria-pressed="true">Time</button>
+            <button id="moon-fold" aria-pressed="false">Fold</button>
+            <button id="moon-scan" aria-pressed="false">Scan</button>
+          </div>
+        </div>
+        <div id="moon-plane">
+          <canvas id="moon-plot" role="img" aria-label="Radar delay measurements and predicted timing"></canvas>
+          <input type="range" id="moon-probe" min="0" max="1000" step="1" aria-label="Pick trial period" hidden>
+        </div>
+        <div class="row" id="moon-key">
+          <span>● 54 search</span><span>● 18 test</span><span>━ Model</span>
+          <button id="moon-csv" class="subtle">CSV ↓</button>
+        </div>
+        <p id="moon-tip" hidden>Choose a peak to set the period and refit the phase.</p>
+      </div>
+    </section>
+    <section id="moon-controls" aria-label="Moonfall">
+      <div class="moon-title">
+        <div class="row">
+          <span class="overline">Moon candidate</span>
+          <button class="subtle" id="moon-method" aria-haspopup="dialog">How it works ↗</button>
+        </div>
+        <h1 id="moon-name"></h1>
+        <p id="moon-size"></p>
+      </div>
+      <div>
+        <div class="row">
+          <label for="moon-period">Orbital period</label>
+          <output id="moon-hours" for="moon-period"></output>
+        </div>
+        <input type="range" id="moon-period" min="6" max="16" step=".01" value="10">
+        <div class="row">
+          <label for="moon-phase">Phase at present</label>
+          <output id="moon-angle" for="moon-phase"></output>
+        </div>
+        <input type="range" id="moon-phase" min="0" max="359" step="1" value="90">
+        <div class="row" id="moon-check"><h2 id="moon-status" role="status"></h2><strong id="moon-score"></strong></div>
+        <div id="moon-meter"><b></b></div>
+        <p id="moon-guide"></p>
+        <div class="row">
+          <button id="moon-fit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>Find orbit</button>
+          <button id="moon-reset">Reset</button>
+        </div>
+      </div>
+      <div>
+        <div class="row"><h2>Launch window</h2><span id="moon-window-label">Hours ahead</span></div>
+        <div id="moon-windows" role="group" aria-label="Approach time">
+          <button id="moon-window-0"><span></span><small></small></button>
+          <button id="moon-window-1"><span></span><small></small></button>
+          <button id="moon-window-2"><span></span><small></small></button>
+        </div>
+        <p id="moon-forecast"></p>
+      </div>
+      <div>
+        <button id="moon-confirm" class="primary"></button>
+        <div class="footer">
+          <button id="moon-clear" class="subtle">Remove moon</button>
+          <button id="moon-spectrum" class="subtle">Spectroscopy →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="moon-info" aria-labelledby="moon-heading">
+    <div class="row"><h2 id="moon-heading">How to find a moon</h2><button data-close aria-label="Close">×</button></div>
+    <p>A fictional probe sends radar pulses from far outside the orbit. The reflected signal arrives early when the moon is near and late when it is far away. We measure delay relative to the planet. This is a separate simulation after the transit search.</p>
+    <h3>Match the echoes</h3>
+    <p>Move the period and phase sliders until the curve runs through the dots. You can also drag around the orbit to set the current phase. In <b>Scan</b>, pick a peak or use <b>Find orbit</b> to fit the strongest one. <b>Fold</b> stacks all cycles. The bright spot on the orbital path marks phase zero, the closest point to the probe.</p>
+    <p>The search compares 1,001 periods on the first 54 echoes. It fits a constant and a sine and cosine at each period. Manual settings refit the offset and a nonnegative amplitude. The last 18 echoes check the predictions.</p>
+    <div id="moon-results"></div>
+    <p>The match is the smaller reduction in squared error across the search and test sets, compared with the search mean. Negative matches display as zero. Both must reach 80%. It is an exploratory score, not a probability of discovery.</p>
+    <h3>Estimate the radius</h3>
+    <p id="moon-depths"></p>
+    <h3>Choose a window</h3>
+    <p>Each window marks a future minimum delay. Timing uncertainty is one approximate standard error from the local four-parameter fit, assuming a circular orbit and independent 0.135 s errors. It excludes alternative periods. No transfer trajectory is modeled. Distances in the illustration are compressed.</p>
+    <div class="downloads"><button id="moon-json">Fit JSON ↓</button><button id="moon-photo">Save image ↓</button></div>
+  </dialog>

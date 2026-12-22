@@ -54,6 +54,15 @@ export function discover(model, renderer, incoming) {
     stop,
     draw,
   });
+  const engine = moonEngine();
+  const moon = moonDesk({
+    engine,
+    plot: moonRenderer(engine, model.randomSequence),
+    save,
+    saveDraft,
+    stop,
+    draw,
+  });
   function saveDraft() {
     if (!embedded) return;
     window.parent.postMessage(
@@ -65,6 +74,7 @@ export function discover(model, renderer, incoming) {
           unlocked: results.length === 2,
           cursor: state.cursor,
           ...follow.draft(),
+          ...moon.draft(),
         },
       },
       "*",
@@ -125,9 +135,10 @@ export function discover(model, renderer, incoming) {
     $("confirm").title =
       (embedded ? "Send to the radio" : "Save record and image for") + " · " + planet;
     follow.select(state);
+    moon.select(state);
     draw();
   }
-  function start(name, seed, draft, selected, previous) {
+  function start(name, seed, draft, selected, previous, previousMoon) {
     const next = model.simulate(seed);
     const first = model.search(next);
     campaign = next;
@@ -136,6 +147,7 @@ export function discover(model, renderer, incoming) {
     if (chooseSecond || draft?.unlocked) results.push(model.search(next, first));
     state = { name, seed };
     follow.reset(selected, previous, draft);
+    moon.reset(selected, previousMoon, draft);
     const cursor =
       Number.isFinite(draft?.cursor) && Math.abs(draft.cursor) <= 1 ? draft.cursor : 0.13;
     select(chooseSecond ? 1 : 0, cursor);
@@ -149,9 +161,10 @@ export function discover(model, renderer, incoming) {
     setTimeout(() => URL.revokeObjectURL(href), 10000);
   }
   function snapshot() {
-    const image = renderer.plate(state, follow.plate());
+    const image = renderer.plate(state, follow.plate(), moon.plate());
     const value = model.record(state.name, state.index, state.signal, image);
     if (follow.record()) value.spectrum = follow.record();
+    if (moon.record()) value.moon = moon.record();
     return value;
   }
   function spectrum() {
@@ -348,7 +361,7 @@ export function discover(model, renderer, incoming) {
   $("download").onclick = () => {
     stop();
     const a = document.createElement("a");
-    a.href = renderer.plate(state, follow.plate());
+    a.href = renderer.plate(state, follow.plate(), moon.plate());
     a.download = "deepfield-" + state.seed + "-" + (state.index ? "c" : "b") + ".jpg";
     a.click();
   };
@@ -373,9 +386,11 @@ export function discover(model, renderer, incoming) {
         "discovery.json",
       );
       notice(
-        value.spectrum
-          ? "Saved transit and spectrum in one JSON record."
-          : "Saved the candidate and light curve in one JSON record.",
+        value.moon
+          ? "Saved the moon and its launch window with this discovery."
+          : value.spectrum
+            ? "Saved transit and spectrum in one JSON record."
+            : "Saved the candidate and light curve in one JSON record.",
       );
     }
   };
@@ -387,12 +402,23 @@ export function discover(model, renderer, incoming) {
   const seed = Number.isInteger(input.seed) ? input.seed >>> 0 : model.seedFor(name);
   $("local").hidden = embedded;
   document.body.classList.toggle("embedded", embedded);
-  start(name, seed, input.draft, input.discover?.index, input.discover?.spectrum);
-  if (
-    input.draft?.spectrumOpen ||
-    (!embedded && new URLSearchParams(location.search).get("lab") === "spectrum")
-  )
-    follow.show(false);
+  if (embedded && input.quickStart === "moon") {
+    start(name, seed);
+    moon.solve();
+    $("confirm").click();
+    return;
+  }
+  start(
+    name,
+    seed,
+    input.draft,
+    input.discover?.index,
+    input.discover?.spectrum,
+    input.discover?.moon,
+  );
+  const lab = new URLSearchParams(location.search).get("lab");
+  if (input.draft?.moonOpen || (!embedded && lab === "moon")) moon.show(false);
+  else if (input.draft?.spectrumOpen || (!embedded && lab === "spectrum")) follow.show(false);
   const obs = new ResizeObserver(() => {
     draw();
     if ($("data-dialog").open) spectrum();

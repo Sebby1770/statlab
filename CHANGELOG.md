@@ -5,6 +5,12 @@ in this file.
 
 ## Unreleased
 
+- Added Moonfall to Deepfield Discover. Fit simulated radar delays,
+  drag a moon around its orbit, inspect folded echoes and choose a
+  future approach with timing uncertainty. The offline file supports
+  the mission hub's quick start, per-planet drafts, optional spectra,
+  combined evidence images, CSV readings and reproducible JSON fits.
+
 - Added an optional offline Deepfield spectrometer for each candidate.
   It stacks seeded frames, refits six overlapping templates, compares
   alternating wavelength channels and exports a combined discovery

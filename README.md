@@ -4,6 +4,7 @@ StatLab combines a **C17** engine, a **C++17** CLI and a **browser studio**
 that works on local data.
 
 [Discover with Deepfield](https://sebby1770.github.io/statlab/deepfield.html) ·
+[Find a moon](https://sebby1770.github.io/statlab/deepfield.html?lab=moon) ·
 [Scan an atmosphere](https://sebby1770.github.io/statlab/deepfield.html?lab=spectrum) ·
 [Explore the transit lab](https://sebby1770.github.io/statlab/?demo=transit) ·
 [Open the A/B lab](https://sebby1770.github.io/statlab/?demo=mix) ·
@@ -36,13 +37,15 @@ The default target, Lyra 47, has 4,261 readings over 48 days.
    two adjacent phase bins on each side. This accounts for partial
    crossings near the edges. It can also hide overlapping events.
    Toggle **b** and **c** to compare the two searches.
-4. Optionally **Scan atmosphere** for the selected world. **← Transits**
-   keeps the scan attached to that candidate. **Remove scan** discards it.
+4. Optionally **Find a moon** and choose an approach, **Scan atmosphere**
+   or try both. **← Transits** keeps each successful follow-up attached
+   to its own candidate. **Remove moon** and **Remove scan** discard
+   the corresponding measurements.
 5. In the full mission, **Tune signal** sends your chosen candidate and
    its measurements to the radio stage. In the independent version,
    **Save discovery** keeps the record and image together in JSON.
-   **Save image** exports the JPEG separately at 1080 × 648 pixels,
-   or 1080 × 960 with spectroscopy.
+   **Save image** exports a 1080 × 648 JPEG with a 312-pixel panel
+   for each included follow-up.
 
 | Lyra 47 fit | Period | Search depth | Holdout depth | Search events |
 | --- | ---: | ---: | ---: | ---: |
@@ -57,6 +60,74 @@ share a deterministic seed. The runner supplies only timestamps, fluxes,
 exclusions and period bounds to the same search used in Transit lab below.
 The regular lab’s CLI mask uses the exact fitted box. Deepfield’s wider mask
 is specific to its partial crossings.
+
+### Moonfall — track a simulated moon
+
+![Vesper crossing the orbit of Lyra 47 b with a timing fit and three future approaches](docs/moonfall.png)
+
+[Open Moonfall](https://sebby1770.github.io/statlab/deepfield.html?lab=moon)
+or choose **Transit lab → Moonfall**. The [mobile layout](docs/moonfall-mobile.png)
+has the same controls. This follow-up imagines a radar probe already in the
+target system. Both the echo timings and the small silhouette measurements
+are synthetic. The experiment does not claim to detect a moon in the
+original transit readings.
+
+1. **Try a fit.** Change the period and drag around the orbital path to set
+   the present phase. Both sliders work with the arrow keys. Follow the
+   predicted timing curve through the measured dots. Gold marks the test
+   interval. Missing the peaks by half an orbit can flatten the model, since
+   it cannot fit a negative amplitude to reverse your chosen phase.
+2. **Find the signal.** In **Scan**, click a peak or move the keyboard
+   slider. The lab estimates the phase at that period. **Find orbit**
+   chooses the strongest peak across all 1,001 trials. Switch to **Fold**
+   to see the cycles stacked. The near side of the orbit gives the
+   earliest echo at phase zero.
+3. **Choose a launch window.** A match of at least 80% on both sets unlocks
+   three future approaches. Pick one to play the preview, or scrub the
+   timeline. The moon passes in front of the planet and disappears behind
+   it. With reduced motion enabled, Play advances one tenth of the preview
+   per press. The chosen approach travels with the discovery.
+4. **Check the result.** In **Time** or **Fold**, **CSV** saves all 72
+   echoes with predictions, errors and set membership. **How it works →
+   Fit JSON** includes the raw delays and dips, search grid, trial
+   parameters and timing uncertainties. **Spectroscopy →** lets you attach
+   a spectrum to the same world.
+
+| Assisted fit | Moon | Period | Phase now | Radius / planet | Match | Next approach |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Lyra 47 b | Vesper | 13.89 h | 58° | 0.251 | 98.9% | +11.65 h |
+| Lyra 47 c | Lumen | 7.57 h | 60° | 0.321 | 96.0% | +6.31 h |
+
+#### How the forecast works
+
+- The probe collects 72 irregularly spaced [radar delays](https://ntrs.nasa.gov/api/citations/19960045321/downloads/19960045321.pdf#page=296)
+  over three days. Delays are seconds relative to the planet's round-trip
+  signal. Time `t` is measured in hours, with zero at the end of observing.
+  The circular model is `offset − amplitude × cos(2π × (phase + t / period))`.
+  The rendered planet and orbit use compressed distances.
+- The first 54 echoes determine a [floating-mean sinusoidal fit](https://docs.astropy.org/en/stable/timeseries/lombscargle.html)
+  at periods from 6 to 16 hours in 0.01-hour steps. The search fits
+  an intercept and separate sine and cosine coefficients. It ranks
+  periods by reduction in squared error against the search mean. At
+  the chosen phase, rounded to one degree, the lab refits the intercept
+  and a nonnegative amplitude on those same 54 echoes.
+- The match is the smaller fractional error reduction across the first
+  54 and last 18 echoes, floored at zero. Both comparisons use the search
+  mean as the baseline. The gold test data never set the assisted fit.
+  After manual tuning against those data, the score is exploratory.
+  It is not a probability that a moon exists.
+- Ten isolated moon-only dips estimate the radius ratio using
+  `sqrt(mean moon depth / measured planet depth)`, assuming uniform
+  illumination and [transit depth proportional to area](https://science.nasa.gov/citizen-science/exoplanet-watch/exoplanet-watch-glossary/).
+  The radius error propagates the standard error of the mean dip at
+  fixed planet depth. The slope of the timing curve does not set radius.
+- The next approach times are `(k − phase) × period` for `k = 1, 2, 3`.
+  The ± ranges approximate one standard error around a local solution.
+  The lab factors the Jacobian of offset, amplitude, phase and frequency
+  by QR, then propagates independent 0.135-second measurement errors.
+  The intervals omit alternative periods and orbital-model uncertainty.
+  A launch window here marks minimum radar delay. It does not compute
+  a spacecraft transfer trajectory.
 
 ### Scan a simulated atmosphere
 
@@ -135,12 +206,20 @@ The parent supplies `window.deepfieldMission` before the page script runs.
 It provides a name, a 32-bit seed, and optionally an earlier selection or
 draft. The page works in a `srcdoc` iframe with `allow-scripts` and
 `allow-downloads`. It sends `deepfield:draft` with the current selection,
-mask, cursor, a two-element `spectra` array of optional settings and a
-`spectrumOpen` flag. Explicit confirmation sends `deepfield:complete` with
+mask, cursor, two-element `spectra` and `moons` arrays of optional
+per-candidate settings and `spectrumOpen` and `moonOpen` flags. Explicit confirmation sends `deepfield:complete` with
 `stage: "discover"` and a `value` containing the index, candidate name,
 period in days, duration in hours, fractional depth, fractional holdout
 depth or `null`, search event count and JPEG data URI. The parent should
 validate the sending iframe and payload before accepting any record.
+
+An optional `value.moon` contains the fitted satellite name, period
+in **days**, phase in cycles at the end of observing, radius in planet
+radii, confidence as the 0–1 match score and window in **hours** from
+that epoch. A host requesting `quickStart: "moon"` runs the first
+candidate's search and selects its first future approach before sending
+the ordinary discovery completion event. That path also works inside a
+hidden sandboxed frame. A normal launch keeps both follow-ups optional.
 
 The optional `value.spectrum` includes `target`, `exposure` in seconds
 (60 to 3,600 in whole minutes), `confidence` for the selected target

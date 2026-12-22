@@ -1437,6 +1437,582 @@ th {
     display: none;
   }
 }
+#transit-desk .action {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.action #mask,
+.action #reset,
+#hint,
+.action #confirm {
+  grid-column: 1/-1;
+}
+#open-moon,
+.action #open-spectrum {
+  padding-inline: 5px;
+  font-size: clamp(12px, 1vw, 14px);
+  gap: 6px;
+}
+#open-moon {
+  background: linear-gradient(115deg, #23243c, #192a43);
+  border-color: #516a91;
+  color: #d1e6ff;
+}
+#open-moon:hover {
+  border-color: #a5c4fb;
+}
+#open-moon svg {
+  color: #b9cdff;
+  width: 20px;
+}
+.action #open-spectrum i {
+  width: 16px;
+}
+#sp-controls .footer {
+  gap: 8px;
+}
+#sp-controls #sp-moon {
+  color: var(--aqua);
+}
+#moon-stage,
+#moon-controls {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #0a101a;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+}
+#moon-sky {
+  position: relative;
+  flex: 1.52 1 0;
+  min-height: 285px;
+  padding: 22px 25px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#moon-scene,
+#moon-plot,
+#moon-probe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  display: block;
+}
+#moon-sky > div {
+  position: relative;
+  text-shadow: 0 1px 5px #050913;
+}
+#moon-back {
+  min-height: 34px;
+  background: #07101d99;
+  font-size: 13px;
+}
+#moon-back:hover {
+  border-color: var(--aqua);
+}
+#moon-sky .row .overline {
+  color: #d5dce9;
+}
+#moon-parent {
+  font-size: clamp(18px, 2vw, 32px);
+  font-weight: 540;
+  letter-spacing: -0.04em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#moon-desk .transport {
+  padding: 10px 24px;
+  gap: 15px;
+  background: #0c1420;
+  border-block: 1px solid #1b293b;
+}
+#moon-play {
+  border-radius: 50%;
+  padding: 0;
+  width: 36px;
+  min-height: 36px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--aqua);
+}
+#moon-seek {
+  flex: 1;
+}
+#moon-clock {
+  font: 12px var(--mono);
+  color: #c1d2e5;
+  min-width: 99px;
+  text-align: right;
+}
+#moon-desk input[type="range"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 31px;
+  margin: 0;
+  cursor: ew-resize;
+  accent-color: var(--aqua);
+}
+#moon-data {
+  min-height: 238px;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  padding: 15px 25px 10px;
+}
+#moon-charts {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 3px;
+  display: flex;
+}
+#moon-charts button {
+  background: transparent;
+  min-height: 27px;
+  border: 0;
+  padding: 0 12px;
+  font-weight: 500;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#moon-charts button:hover {
+  background: #243044;
+}
+#moon-charts [aria-pressed="true"] {
+  background: #233944;
+  color: #b1f9f1;
+}
+#moon-plane {
+  position: relative;
+  flex: 1;
+  margin-top: 8px;
+  min-height: 130px;
+}
+#moon-desk #moon-probe {
+  opacity: 0;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+#moon-plane:focus-within {
+  outline: 1px solid var(--aqua);
+  outline-offset: 2px;
+}
+#moon-key {
+  font-size: 12px;
+  color: #c5d3e6;
+  justify-content: flex-start;
+  gap: 20px;
+}
+#moon-key span:nth-child(2) {
+  color: var(--amber);
+}
+#moon-key span:nth-child(3) {
+  color: var(--aqua);
+}
+#moon-csv {
+  margin-left: auto;
+}
+#moon-tip,
+#moon-key {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+}
+#moon-tip {
+  color: var(--aqua);
+  font-size: 13px;
+}
+#moon-controls {
+  padding: clamp(20px, 2vw, 30px);
+  background: linear-gradient(160deg, #111927, #0b121b);
+  justify-content: space-between;
+  gap: clamp(16px, 2.2vh, 26px);
+}
+#moon-controls > div:not(:last-child) {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: clamp(15px, 2.1vh, 24px);
+}
+#moon-controls .row {
+  gap: 8px;
+}
+#moon-controls .subtle {
+  font-size: 12px;
+  min-height: 26px;
+}
+#moon-controls p {
+  font-size: 13px;
+  line-height: 1.42;
+}
+#moon-name {
+  margin: 7px 0;
+  font-size: clamp(35px, 3.45vw, 51px);
+}
+#moon-controls label {
+  font-size: 15px;
+  font-weight: 500;
+}
+#moon-controls output,
+#moon-score {
+  color: var(--aqua);
+  font: 14px var(--mono);
+}
+#moon-controls input[type="range"] {
+  margin: 3px 0 9px;
+}
+#moon-check {
+  margin-top: 6px;
+}
+#moon-check h2 {
+  font-size: 16px;
+}
+#moon-score {
+  color: var(--amber);
+}
+.locked #moon-score,
+.locked #moon-status,
+#moon-spectrum {
+  color: var(--aqua);
+}
+#moon-meter {
+  height: 5px;
+  border-radius: 4px;
+  background: #263346;
+  position: relative;
+  margin: 10px 0;
+}
+#moon-meter b {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--amber);
+}
+.locked #moon-meter b {
+  background: var(--aqua);
+}
+#moon-meter:after {
+  content: "";
+  position: absolute;
+  left: 80%;
+  top: -2px;
+  width: 1px;
+  height: 9px;
+  background: white;
+}
+#moon-guide {
+  margin: 0 0 14px;
+  min-height: 2.84em;
+}
+#moon-fit {
+  background: #19343e;
+  border-color: #396969;
+  color: #b3f7ed;
+  flex: 1;
+  min-height: 41px;
+}
+#moon-fit:hover {
+  background: #214e59;
+}
+#moon-reset {
+  min-height: 41px;
+}
+#moon-window-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+#moon-windows {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin: 11px 0;
+}
+#moon-windows button {
+  font: 13px var(--mono);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 0;
+  min-width: 0;
+}
+#moon-windows small {
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+#moon-windows button[aria-pressed="true"] {
+  border-color: var(--aqua);
+  color: var(--aqua);
+  background: #19343e;
+}
+#moon-windows button:disabled {
+  cursor: default;
+  background: #101722;
+  border: 1px dashed #354457;
+  color: var(--muted);
+}
+#moon-forecast {
+  min-height: 2.84em;
+}
+#moon-controls .footer {
+  margin-top: 10px;
+}
+#moon-confirm:disabled,
+#moon-photo:disabled {
+  cursor: default;
+  color: #a8b4c6;
+  background: #1e2a3c;
+}
+#moon-results {
+  font: 13px/1.5 var(--mono);
+  color: var(--aqua);
+}
+@media (max-width: 1240px) {
+  #open-moon svg,
+  .action #open-spectrum i {
+    display: none;
+  }
+}
+@media (min-width: 921px) and (max-height: 885px) {
+  #moon-desk {
+    padding-block: 15px;
+  }
+  #moon-controls {
+    gap: 13px;
+    padding-block: 16px;
+  }
+  #moon-controls > div:not(:last-child) {
+    padding-bottom: 13px;
+  }
+  #moon-name {
+    font-size: 37px;
+    margin: 3px 0;
+  }
+  #moon-guide {
+    margin-bottom: 10px;
+    min-height: 0;
+  }
+  #moon-forecast {
+    min-height: 0;
+  }
+  #moon-controls input[type="range"] {
+    margin: 0 0 5px;
+  }
+  #moon-sky {
+    min-height: 235px;
+  }
+  #moon-controls .footer {
+    margin-top: 6px;
+  }
+}
+@media (min-width: 921px) and (max-height: 755px) {
+  #moon-desk {
+    padding-block: 10px;
+  }
+  #moon-controls {
+    gap: 9px;
+    padding: 14px 18px;
+  }
+  #moon-controls > div:not(:last-child) {
+    padding-bottom: 9px;
+  }
+  #moon-controls p {
+    font-size: 12px;
+  }
+  #moon-name {
+    font-size: 32px;
+  }
+  #moon-controls input[type="range"] {
+    height: 28px;
+    margin-bottom: 3px;
+  }
+  #moon-windows {
+    margin: 7px 0;
+  }
+  #moon-windows button {
+    padding: 7px 0;
+  }
+  #moon-confirm {
+    min-height: 43px;
+  }
+  #moon-data {
+    padding-top: 11px;
+  }
+}
+@media (max-width: 920px) {
+  #moon-stage,
+  #moon-controls {
+    border-radius: 14px;
+  }
+  #moon-sky {
+    padding: 16px;
+    min-height: clamp(235px, 44vw, 355px);
+  }
+  #moon-desk .transport {
+    padding: 7px 16px;
+  }
+  #moon-data {
+    padding: 11px 15px 5px;
+  }
+  #moon-controls {
+    padding: 15px;
+    gap: 13px;
+  }
+  #moon-controls > div:not(:last-child) {
+    padding-bottom: 11px;
+  }
+  #moon-controls p {
+    font-size: 12.5px;
+  }
+  #moon-name {
+    margin: 3px 0;
+    font-size: 32px;
+  }
+  #moon-controls input[type="range"] {
+    margin: 0 0 5px;
+  }
+  #moon-guide,
+  #moon-forecast {
+    min-height: 0;
+  }
+  #moon-controls .footer {
+    margin-top: 6px;
+  }
+  #transit-desk .action button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 550px) {
+  #moon-sky {
+    min-height: 205px;
+    padding: 12px;
+  }
+  #moon-back {
+    font-size: 12px;
+    min-height: 30px;
+    padding-inline: 10px;
+  }
+  #moon-desk .transport {
+    padding: 4px 11px;
+    gap: 8px;
+  }
+  #moon-play {
+    width: 31px;
+    min-height: 31px;
+  }
+  #moon-clock {
+    font-size: 11px;
+    min-width: 84px;
+  }
+  #moon-charts button {
+    padding: 0 8px;
+  }
+  #moon-key {
+    font-size: 11px;
+    gap: 12px;
+  }
+  #moon-data {
+    padding: 9px 11px 0;
+    min-height: 214px;
+  }
+  #moon-tip {
+    font-size: 11px;
+  }
+  #moon-data h2 {
+    font-size: 16px;
+  }
+  #moon-data > .row {
+    gap: 5px;
+  }
+  #moon-sky .overline {
+    font-size: 9px;
+  }
+  #moon-controls {
+    padding: 12px 14px;
+  }
+  #moon-controls label {
+    font-size: 14px;
+  }
+  #moon-name {
+    font-size: 29px;
+  }
+}
+@media (max-width: 365px) {
+  #transit-desk .action button,
+  #sp-controls .footer .subtle,
+  #moon-charts button {
+    font-size: 11px;
+  }
+  #moon-windows button {
+    font-size: 12px;
+  }
+  #moon-key {
+    gap: 9px;
+    font-size: 10px;
+  }
+  #moon-controls p {
+    font-size: 12px;
+  }
+}
+
+#moon-scene {
+  cursor: grab;
+  touch-action: none;
+}
+#moon-scene:active {
+  cursor: grabbing;
+}
+.moon-caption {
+  pointer-events: none;
+}
+#moon-position {
+  position: absolute;
+  bottom: 3px;
+  right: 0;
+  font: 11px var(--mono);
+  color: #bbc8d7;
+}
+#moon-parent {
+  max-width: 60%;
+}
+#moon-desk input[type="range"]:not(#moon-probe) {
+  appearance: none;
+  background: linear-gradient(to right, var(--aqua) var(--value), #364659 var(--value)) center /
+    100% 4px no-repeat;
+}
+#moon-desk input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--aqua);
+}
+#moon-desk input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--aqua);
+}
+@media (max-width: 580px) {
+  #moon-position {
+    font-size: 9px;
+  }
+  #moon-parent {
+    max-width: 55%;
+  }
+}
+@media (max-width: 360px) {
+  #moon-position {
+    font-size: 8px;
+  }
+}
 </style>
 </head>
 <body>
@@ -1489,6 +2065,7 @@ th {
         <button id="mask"><svg viewBox="0 0 22 22"><circle cx="9.2" cy="9.2" r="6.2"/><path d="m14 14 5 5m-13-10h6"/></svg>Mask &amp; search again</button>
         <button id="reset" hidden>Remove mask</button>
         <button id="open-spectrum"><i aria-hidden="true"></i><span id="sp-link">Scan atmosphere</span></button>
+        <button id="open-moon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-30 12 12)"/><circle cx="20" cy="6" r="2" fill="currentColor"/></svg><span id="moon-link">Find a moon</span></button>
         <button id="confirm"></button>
       </div>
       <div class="footer">
@@ -1564,6 +2141,7 @@ th {
         <button id="sp-confirm" class="primary"></button>
         <div class="footer">
           <button id="sp-clear" class="subtle">Remove scan</button>
+          <button id="sp-moon" class="subtle">Moonfall →</button>
           <button id="sp-photo" class="subtle">Save image ↓</button>
         </div>
       </div>
@@ -1585,6 +2163,106 @@ th {
     <h3>Use the instrument</h3>
     <p>Drag across the spectrum or use the arrow keys. Shading shows the target bands. The false-color strip darkens where the fitted transit deepens. Press Stack to add simulated one-minute frames up to 60 minutes. Longer exposures combine the same seeded frames, down to a 9 ppm calibration floor. The evidence can rise or fall as new measurements arrive.</p>
     <div class="downloads"><button id="sp-json">Fit JSON ↓</button><button id="sp-csv">Channels CSV ↓</button></div>
+  </dialog>
+
+  <main id="moon-desk" hidden>
+    <section id="moon-stage" aria-label="Orbit and timing observations">
+      <div id="moon-sky">
+        <canvas id="moon-scene" role="img" aria-label="Simulated orbit. The bright dot marks the near side of the orbit."></canvas>
+        <div class="row">
+          <button id="moon-back">← Transits</button>
+          <span class="overline">Simulation</span>
+        </div>
+        <div class="moon-caption">
+          <div class="overline">Moonfall</div>
+          <div id="moon-parent"></div>
+          <span id="moon-position"></span>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="moon-play" aria-label="Play orbit">▶</button>
+        <input type="range" id="moon-seek" min="0" max="1000" value="0" aria-label="Preview orbit">
+        <output id="moon-clock" for="moon-seek" aria-live="off"></output>
+      </div>
+      <div id="moon-data">
+        <div class="row">
+          <h2>Echo timing</h2>
+          <div id="moon-charts" role="group" aria-label="Plot type">
+            <button id="moon-time" aria-pressed="true">Time</button>
+            <button id="moon-fold" aria-pressed="false">Fold</button>
+            <button id="moon-scan" aria-pressed="false">Scan</button>
+          </div>
+        </div>
+        <div id="moon-plane">
+          <canvas id="moon-plot" role="img" aria-label="Radar delay measurements and predicted timing"></canvas>
+          <input type="range" id="moon-probe" min="0" max="1000" step="1" aria-label="Pick trial period" hidden>
+        </div>
+        <div class="row" id="moon-key">
+          <span>● 54 search</span><span>● 18 test</span><span>━ Model</span>
+          <button id="moon-csv" class="subtle">CSV ↓</button>
+        </div>
+        <p id="moon-tip" hidden>Choose a peak to set the period and refit the phase.</p>
+      </div>
+    </section>
+    <section id="moon-controls" aria-label="Moonfall">
+      <div class="moon-title">
+        <div class="row">
+          <span class="overline">Moon candidate</span>
+          <button class="subtle" id="moon-method" aria-haspopup="dialog">How it works ↗</button>
+        </div>
+        <h1 id="moon-name"></h1>
+        <p id="moon-size"></p>
+      </div>
+      <div>
+        <div class="row">
+          <label for="moon-period">Orbital period</label>
+          <output id="moon-hours" for="moon-period"></output>
+        </div>
+        <input type="range" id="moon-period" min="6" max="16" step=".01" value="10">
+        <div class="row">
+          <label for="moon-phase">Phase at present</label>
+          <output id="moon-angle" for="moon-phase"></output>
+        </div>
+        <input type="range" id="moon-phase" min="0" max="359" step="1" value="90">
+        <div class="row" id="moon-check"><h2 id="moon-status" role="status"></h2><strong id="moon-score"></strong></div>
+        <div id="moon-meter"><b></b></div>
+        <p id="moon-guide"></p>
+        <div class="row">
+          <button id="moon-fit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>Find orbit</button>
+          <button id="moon-reset">Reset</button>
+        </div>
+      </div>
+      <div>
+        <div class="row"><h2>Launch window</h2><span id="moon-window-label">Hours ahead</span></div>
+        <div id="moon-windows" role="group" aria-label="Approach time">
+          <button id="moon-window-0"><span></span><small></small></button>
+          <button id="moon-window-1"><span></span><small></small></button>
+          <button id="moon-window-2"><span></span><small></small></button>
+        </div>
+        <p id="moon-forecast"></p>
+      </div>
+      <div>
+        <button id="moon-confirm" class="primary"></button>
+        <div class="footer">
+          <button id="moon-clear" class="subtle">Remove moon</button>
+          <button id="moon-spectrum" class="subtle">Spectroscopy →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="moon-info" aria-labelledby="moon-heading">
+    <div class="row"><h2 id="moon-heading">How to find a moon</h2><button data-close aria-label="Close">×</button></div>
+    <p>A fictional probe sends radar pulses from far outside the orbit. The reflected signal arrives early when the moon is near and late when it is far away. We measure delay relative to the planet. This is a separate simulation after the transit search.</p>
+    <h3>Match the echoes</h3>
+    <p>Move the period and phase sliders until the curve runs through the dots. You can also drag around the orbit to set the current phase. In <b>Scan</b>, pick a peak or use <b>Find orbit</b> to fit the strongest one. <b>Fold</b> stacks all cycles. The bright spot on the orbital path marks phase zero, the closest point to the probe.</p>
+    <p>The search compares 1,001 periods on the first 54 echoes. It fits a constant and a sine and cosine at each period. Manual settings refit the offset and a nonnegative amplitude. The last 18 echoes check the predictions.</p>
+    <div id="moon-results"></div>
+    <p>The match is the smaller reduction in squared error across the search and test sets, compared with the search mean. Negative matches display as zero. Both must reach 80%. It is an exploratory score, not a probability of discovery.</p>
+    <h3>Estimate the radius</h3>
+    <p id="moon-depths"></p>
+    <h3>Choose a window</h3>
+    <p>Each window marks a future minimum delay. Timing uncertainty is one approximate standard error from the local four-parameter fit, assuming a circular orbit and independent 0.135 s errors. It excludes alternative periods. No transfer trajectory is modeled. Distances in the illustration are compressed.</p>
+    <div class="downloads"><button id="moon-json">Fit JSON ↓</button><button id="moon-photo">Save image ↓</button></div>
   </dialog>
 
   <dialog id="input-dialog" aria-labelledby="rename-label">
@@ -2476,15 +3154,16 @@ function observationRenderer(model) {
     marker.drawImage(staticLayer, 0, 0, live.w, live.h);
     return body(marker, live, cursor);
   }
-  function plate(state, drawSpectrum) {
-    const [c, ctx] = layer(1080, drawSpectrum ? 960 : 648, 1);
+  function plate(state, drawSpectrum, drawMoon) {
+    const panels = [drawMoon, drawSpectrum].filter(Boolean);
+    const [c, ctx] = layer(1080, 648 + 312 * panels.length, 1);
     const g = arrange(1080, 648, 1, state.index, state.signal, true);
     paint(ctx, g, state);
     body(ctx, g, 0.12);
-    if (drawSpectrum) {
+    for (const [i, render] of panels.entries()) {
       ctx.save();
-      ctx.translate(0, 648);
-      drawSpectrum(ctx, 1080, 312);
+      ctx.translate(0, 648 + 312 * i);
+      render(ctx, 1080, 312);
       ctx.restore();
     }
     return c.toDataURL("image/jpeg", 0.9);
@@ -3368,6 +4047,1112 @@ function spectrumDesk({ engine, plot, save, saveDraft, stop, draw }) {
   };
 }
 
+function moonEngine() {
+  const tau = 2 * Math.PI;
+  const names = ["Selene", "Rime", "Cinder", "Tide", "Vesper", "Flint", "Opal", "Lumen"];
+  const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+  const wrap = (x) => x - Math.floor(x);
+  const round = (x, digits) => Number(x.toFixed(digits));
+  const min = 6,
+    max = 16;
+  function observe(seed, index, planetDepth) {
+    if (
+      !Number.isInteger(seed) ||
+      seed < 0 ||
+      seed > 0xffffffff ||
+      ![0, 1].includes(index) ||
+      !Number.isFinite(planetDepth) ||
+      planetDepth <= 0 ||
+      planetDepth >= 1
+    )
+      throw Error("Invalid planet");
+    let state = (seed ^ Math.imul(349 + index, 0x9e3779b9)) >>> 0;
+    const rand = () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return (state + 0.5) / 4294967296;
+    };
+    const normal = () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(tau * rand());
+    const hours = 7.25 + 6.75 * rand(),
+      phase = 0.09 + 0.82 * rand(),
+      radius = 0.19 + 0.165 * rand();
+    const baseline = 0.19 * (rand() - 0.5),
+      amplitude = 1.37 * (hours / 10) ** (2 / 3);
+    const sigma = 0.135;
+    const delays = Array.from({ length: 72 }, (_, i) => {
+      const t = round(i - 72 + 0.04 + 0.92 * rand(), 5);
+      return {
+        t,
+        value: round(
+          baseline - amplitude * Math.cos(tau * (t / hours + phase)) + sigma * normal(),
+          6,
+        ),
+      };
+    });
+    // Separate, isolated full-disk silhouettes under uniform illumination.
+    const depths = Array.from(
+      { length: 10 },
+      () => planetDepth * radius ** 2 * (1 + 0.11 * normal()),
+    );
+    return {
+      name: names[(seed + 3 * index) % names.length],
+      planetDepth,
+      sigma,
+      search: delays.slice(0, 54),
+      holdout: delays.slice(54),
+      depths,
+    };
+  }
+  function measurements(data) {
+    const { search, holdout, sigma, planetDepth, depths } = data;
+    const valid = (a) =>
+      Array.isArray(a) &&
+      a.length >= 4 &&
+      a.every(({ t, value }) => Number.isFinite(t) && Number.isFinite(value));
+    if (
+      !valid(search) ||
+      !valid(holdout) ||
+      !Number.isFinite(sigma) ||
+      sigma <= 0 ||
+      !Number.isFinite(planetDepth) ||
+      planetDepth <= 0 ||
+      !Array.isArray(depths) ||
+      depths.length < 2 ||
+      !depths.every((x) => Number.isFinite(x) && x > 0)
+    )
+      throw Error("Invalid follow-up readings");
+  }
+  // Floating-mean least squares. Eliminate the offset by centering both
+  // columns before solving the two remaining normal equations.
+  function trial(search, hours) {
+    let cc = 0,
+      ss = 0,
+      cs = 0,
+      c = 0,
+      s = 0,
+      y = 0,
+      cy = 0,
+      sy = 0,
+      yy = 0;
+    const n = search.length;
+    for (const { t, value } of search) {
+      const u = Math.cos((tau * t) / hours),
+        v = Math.sin((tau * t) / hours);
+      c += u;
+      s += v;
+      y += value;
+      cc += u * u;
+      ss += v * v;
+      cs += u * v;
+      cy += u * value;
+      sy += v * value;
+      yy += value * value;
+    }
+    cc -= (c * c) / n;
+    ss -= (s * s) / n;
+    cs -= (c * s) / n;
+    cy -= (c * y) / n;
+    sy -= (s * y) / n;
+    yy -= (y * y) / n;
+    const det = cc * ss - cs * cs;
+    if (det < 1e-10 || yy < 1e-10) return { hours, phase: 0, power: 0 };
+    const a = (ss * cy - cs * sy) / det,
+      b = (cc * sy - cs * cy) / det;
+    return {
+      hours,
+      phase: wrap(Math.atan2(b, -a) / tau),
+      power: Math.min(1, Math.max(0, (a * cy + b * sy) / yy)),
+    };
+  }
+  function scan(data) {
+    measurements(data);
+    const grid = Array.from({ length: 1 + (max - min) * 100 }, (_, i) =>
+      trial(data.search, (min * 100 + i) / 100),
+    );
+    const best = grid.reduce((a, b) => (b.power > a.power ? b : a));
+    return { grid, hours: best.hours, phase: (Math.round(best.phase * 360) % 360) / 360 };
+  }
+  const delay = (orbit, t) =>
+    orbit.offset - orbit.amplitude * Math.cos(tau * (orbit.phase + t / orbit.hours));
+  function error(rows, predict) {
+    return rows.reduce((sum, { t, value }) => sum + (value - predict(t)) ** 2, 0);
+  }
+  // Local timing uncertainty. Orthonormalize the derivatives with respect
+  // to offset, amplitude, phase (cycles) and frequency (cycles per hour).
+  // Given X=QR, Var(g'beta) = sigma² ||R^-T g||². Here the gradient g is
+  // for the future time (k - phase) / frequency at integer k.
+  function forecast(data, orbit) {
+    const { hours, phase, amplitude } = orbit;
+    const { search, sigma } = data;
+    const angles = search.map((r) => tau * (phase + r.t / hours));
+    const dp = angles.map((x) => tau * amplitude * Math.sin(x));
+    const columns = [
+      angles.map(() => 1),
+      angles.map((x) => -Math.cos(x)),
+      dp,
+      dp.map((x, i) => x * search[i].t),
+    ];
+    const r = columns.map(() => Array(4).fill(0));
+    const dot = (u, v) => u.reduce((s, x, j) => s + x * v[j], 0);
+    for (let j = 0; j < 4; j++) {
+      const v = columns[j];
+      for (let k = 0; k < j; k++) {
+        r[k][j] = dot(v, columns[k]);
+        for (let i = 0; i < v.length; i++) v[i] -= r[k][j] * columns[k][i];
+      }
+      r[j][j] = Math.sqrt(dot(v, v));
+      if (r[j][j] < 1e-8) return [];
+      for (let i = 0; i < v.length; i++) v[i] /= r[j][j];
+    }
+    return [1, 2, 3].map((k) => {
+      const time = (k - phase) * hours;
+      const a = -hours / r[2][2],
+        b = (-time * hours - r[2][3] * a) / r[3][3];
+      return { time, se: sigma * Math.hypot(a, b) };
+    });
+  }
+  function evaluate(data, hours, phase) {
+    measurements(data);
+    if (
+      !Number.isFinite(hours) ||
+      hours < min ||
+      hours > max ||
+      !Number.isFinite(phase) ||
+      phase < 0 ||
+      phase >= 1
+    )
+      throw Error("Invalid orbital controls");
+    const { search, holdout, depths, planetDepth } = data;
+    const y = mean(search.map((r) => r.value));
+    const x = search.map((r) => -Math.cos(tau * (phase + r.t / hours)));
+    const mu = mean(x);
+    const numerator = x.reduce((s, v, i) => s + (v - mu) * (search[i].value - y), 0);
+    const denominator = x.reduce((s, v) => s + (v - mu) ** 2, 0);
+    const amplitude = denominator < 1e-9 ? 0 : Math.max(0, numerator / denominator);
+    const orbit = { hours, phase, offset: y - mu * amplitude, amplitude };
+    const residual = (r) => error(r, (t) => delay(orbit, t));
+    const gain = (r) => {
+      const reference = error(r, () => y);
+      return reference < 1e-10 ? 0 : 1 - residual(r) / reference;
+    };
+    const train = gain(search),
+      test = gain(holdout),
+      confidence = Math.max(0, Math.min(train, test));
+    const depth = mean(depths),
+      radius = Math.sqrt(depth / planetDepth);
+    const depthSE = Math.sqrt(
+      depths.reduce((s, v) => s + (v - depth) ** 2, 0) / (depths.length * (depths.length - 1)),
+    );
+    const windows = forecast(data, orbit);
+    const locked = confidence >= 0.8 && windows.length === 3 && radius >= 0.01 && radius <= 0.7;
+    return {
+      ...orbit,
+      radius,
+      radiusSE: (radius * depthSE) / (2 * depth),
+      train,
+      test,
+      rms: Math.sqrt(residual(holdout) / holdout.length),
+      confidence,
+      windows,
+      locked,
+    };
+  }
+  function record(data, fit, index = 0) {
+    if (!fit.locked || !Number.isInteger(index) || index < 0 || index >= 3) return null;
+    return {
+      name: data.name,
+      period: fit.hours / 24,
+      phase: fit.phase,
+      radius: round(fit.radius, 6),
+      confidence: round(fit.confidence, 6),
+      window: round(fit.windows[index].time, 6),
+    };
+  }
+  function solve(seed, index, planetDepth, windowIndex = 0) {
+    const d = observe(seed, index, planetDepth),
+      s = scan(d);
+    return record(d, evaluate(d, s.hours, s.phase), windowIndex);
+  }
+  function csv(data, orbit) {
+    const result = ["split,hours_from_epoch,measured_s,prediction_s,residual_s,sigma_s"];
+    for (const split of ["search", "holdout"]) {
+      for (const { t, value } of data[split]) {
+        const p = delay(orbit, t);
+        result.push([split, t, value, p, value - p, data.sigma].join(","));
+      }
+    }
+    return result.join("\r\n") + "\r\n";
+  }
+  return { min, max, observe, scan, trial, evaluate, delay, record, solve, csv, wrap };
+}
+
+function moonRenderer(engine, randomSequence) {
+  const tau = 2 * Math.PI;
+  const warm = "#ffb571",
+    ice = "#83ebe2",
+    muted = "#acbdd2";
+  const mono = " ui-monospace,Menlo,monospace";
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  function layer(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return [c, c.getContext("2d")];
+  }
+  function screen(canvas) {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight,
+      dpr = Math.min(2, devicePixelRatio || 1);
+    const width = Math.round(w * dpr),
+      height = Math.round(h * dpr);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    const c = canvas.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c, w, h };
+  }
+  function line(c, x, y, a, b, color, width = 1) {
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(a, b);
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.stroke();
+  }
+  function circle(c, x, y, r, color) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(x, y, r, 0, tau);
+    c.fill();
+  }
+  function halo(c, x, y, r, color) {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(1, color.slice(0, 7) + "00");
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  function lattice(rand) {
+    const values = Float32Array.from({ length: 65536 }, rand);
+    return (x, y) => {
+      const i = Math.floor(x),
+        j = Math.floor(y);
+      const a = (j & 255) << 8,
+        b = ((j + 1) & 255) << 8,
+        u = i & 255,
+        v = (i + 1) & 255;
+      const t = x - i,
+        q = y - j;
+      return (
+        (values[a + u] * (1 - t) + values[a + v] * t) * (1 - q) +
+        (values[b + u] * (1 - t) + values[b + v] * t) * q
+      );
+    };
+  }
+  function globe(seed, rock, cool) {
+    const size = rock ? 244 : 632,
+      rad = size / 2;
+    const [canvas, c] = layer(size, size);
+    const rand = randomSequence(seed),
+      noise = lattice(rand);
+    const frame = c.createImageData(size, size),
+      p = frame.data;
+    const height = rock ? new Float32Array(size * size) : null;
+    if (rock) {
+      for (let i = 0; i < height.length; i++) {
+        const x = i % size,
+          y = Math.floor(i / size);
+        height[i] =
+          noise(x * 0.072, y * 0.072) * 0.91 + noise(x * 0.21, y * 0.21) * 0.34 + rand() * 0.25;
+      }
+      // Bowl and raised rim. The lighting below uses the local height gradient.
+      for (let k = 0; k < 334; k++) {
+        const x = rand() * size,
+          y = rand() * size,
+          r = 1 + rand() ** 6 * 17;
+        for (let j = Math.max(0, Math.floor(y - r * 1.4)); j < Math.min(size, y + r * 1.4); j++) {
+          for (let i = Math.max(0, Math.floor(x - r * 1.4)); i < Math.min(size, x + r * 1.4); i++) {
+            const d = Math.hypot(i - x, j - y) / r;
+            height[i + j * size] +=
+              (0.6 * Math.exp(-(((d - 1) / 0.14) ** 2)) - Math.max(0, 1 - d * d)) * 0.21 * r;
+          }
+        }
+      }
+    }
+    for (let j = 0; j < size; j++)
+      for (let i = 0; i < size; i++) {
+        const x = (i + 0.5 - rad) / rad,
+          y = (j + 0.5 - rad) / rad,
+          s = 1 - x * x - y * y;
+        if (s <= 0) continue;
+        const z = Math.sqrt(s),
+          k = i + j * size;
+        const rim = (1 - z) ** 4;
+        let light = -0.79 * x - 0.47 * y + 0.39 * z,
+          r,
+          g,
+          b;
+        if (rock) {
+          const relief =
+            (height[k + 1] || 0) -
+            (height[k - 1] || 0) +
+            0.65 * ((height[k + size] || 0) - (height[k - size] || 0));
+          const v = 0.86 + noise(i * 0.04, j * 0.04) * 0.22;
+          const d = Math.sqrt(clamp(light + relief * 0.55)) * v * (0.55 + 0.45 * clamp(light * 4));
+          r = 9 + 205 * d + 32 * rim;
+          g = 14 + 222 * d + 48 * rim;
+          b = 23 + 231 * d + 66 * rim;
+        } else {
+          const lat = Math.asin(y * 0.97 + x * 0.18 + 0.11 * z);
+          const lon = Math.atan2(x - 0.15 * y, z);
+          // A rotating eddy in the mid-latitude jet.
+          const a = lon + 0.43,
+            belt = lat - 0.18;
+          const twist = 4.3 * Math.exp(-10 * a * a - 113 * belt * belt);
+          const u = (a * Math.cos(twist) - 2.7 * belt * Math.sin(twist)) * 3;
+          const v = (belt * Math.cos(twist) + (a / 2.7) * Math.sin(twist)) * 13;
+          const warp =
+            (noise(u * 0.8, v * 0.4) - 0.5) * 0.62 +
+            (noise(u * 3, v * 2) - 0.5) * 0.18 +
+            noise(u * 7, v * 8) * 0.08;
+          const f = v + warp;
+          const cloud =
+            noise(u, f) * 0.4 +
+            noise(u * 2, f * 3) * 0.24 +
+            noise(u * 8, f * 9) * 0.2 +
+            noise(u * 16, f * 27) * 0.16;
+          const band = clamp(
+            0.47 +
+              0.22 * Math.sin(3 * f) +
+              0.09 * Math.sin(11 * f) +
+              0.12 * Math.sin(f) +
+              1.1 * (cloud - 0.5) +
+              0.06 * (rand() - 0.5),
+          );
+          const l = Math.sqrt(clamp(light + 0.03));
+          const reflected = 0.06 + 0.14 * clamp(x * y * 2);
+          const atmo = rim * (0.23 + 1.3 * l);
+          if (cool) {
+            r = 6 + (l + reflected) * (27 + 181 * band ** 2) + 112 * atmo;
+            g = 11 + (l + reflected) * (56 + 157 * band) + 204 * atmo;
+            b = 18 + (l + reflected) * (104 + 147 * band) + 245 * atmo;
+          } else {
+            r = 7 + (l + reflected) * (118 + 156 * band) + 232 * atmo;
+            g = 11 + (l + reflected) * (44 + 173 * band) + 169 * atmo;
+            b = 22 + (l + reflected) * (20 + 177 * band ** 1.5) + 143 * atmo;
+          }
+        }
+        p[k * 4] = r;
+        p[k * 4 + 1] = g;
+        p[k * 4 + 2] = b;
+        p[k * 4 + 3] = 255 * clamp(s * rad * 0.62);
+      }
+    c.putImageData(frame, 0, 0);
+    return canvas;
+  }
+  function space(seed) {
+    const [canvas, c] = layer(1280, 656);
+    const rand = randomSequence(seed ^ 0x78c92101),
+      noise = lattice(rand);
+    const frame = c.createImageData(canvas.width, canvas.height),
+      p = frame.data;
+    for (let i = 0; i < 1280 * 656; i++) {
+      const x = (i % 1280) / 1280,
+        y = Math.floor(i / 1280) / 656;
+      const v = y + x * 0.72 - 0.85;
+      const warp = v + 0.29 * noise(x * 7, y * 4);
+      const a =
+        noise(x * 13, warp * 8) * 0.53 +
+        noise(x * 26, warp * 19) * 0.21 +
+        noise(x * 47, warp * 44) * 0.13 +
+        noise(x * 109, warp * 116) * 0.09 +
+        rand() * 0.04;
+      const fog = clamp(1 - Math.abs(v) * 2.1) * a ** 2;
+      p[i * 4] = 3 + fog * (55 + 38 * x);
+      p[i * 4 + 1] = 7 + fog * (86 - 33 * x);
+      p[i * 4 + 2] = 16 + fog * 132;
+      p[i * 4 + 3] = 255;
+    }
+    c.putImageData(frame, 0, 0);
+    c.globalCompositeOperation = "screen";
+    for (let i = 0; i < 2150; i++) {
+      const x = rand() * 1280,
+        y = rand() * 656,
+        sz = 0.23 + rand() ** 6 * 1.44;
+      const tint = rand() < 0.16 ? "#ffdab0" : "#d0e9ff";
+      c.globalAlpha = 0.22 + 0.77 * rand();
+      if (sz > 1.2) halo(c, x, y, sz * 4, tint + "66");
+      if (i % 156 === 0) {
+        halo(c, x, y, 14, tint + "6f");
+        line(c, x - 11, y, x + 11, y, tint + "aa", 0.7);
+        line(c, x, y - 8, x, y + 8, tint + "aa", 0.7);
+      }
+      circle(c, x, y, sz, tint);
+    }
+    return canvas;
+  }
+  let assets;
+  function getAssets(state) {
+    const key = state.seed + ":" + state.index;
+    if (assets?.key === key) return assets;
+    const seed = state.seed ^ Math.imul(state.index + 3, 449351);
+    assets = {
+      key,
+      bg: space(seed),
+      planet: globe(seed, false, state.index === 1),
+      moon: globe(seed + 55, true),
+    };
+    return assets;
+  }
+  function geometry(w, h) {
+    const cx = w * 0.49,
+      cy = h * 0.52,
+      r = Math.min(w * 0.183, h * 0.367),
+      axis = Math.min(w * 0.374, 2.25 * r);
+    const tilt = -0.17,
+      cos = Math.cos(tilt),
+      sin = Math.sin(tilt);
+    const pos = (a) => {
+      const x = axis * Math.sin(a),
+        y = 0.31 * axis * Math.cos(a);
+      return [cx + x * cos - y * sin, cy + x * sin + y * cos];
+    };
+    function phase(x, y) {
+      const u = x - cx,
+        v = y - cy;
+      const a = (u * cos + v * sin) / axis,
+        b = (-u * sin + v * cos) / (0.31 * axis);
+      return { phase: engine.wrap(Math.atan2(a, b) / tau), distance: Math.hypot(a, b) };
+    }
+    return { cx, cy, r, axis, pos, phase };
+  }
+  function system(c, w, h, state, orbit, time, annotation) {
+    const { bg, planet, moon } = getAssets(state),
+      small = w < 530;
+    c.drawImage(bg, 0, 0, w, h);
+    const { cx, cy, r, axis, pos } = geometry(w, h);
+    const angle = tau * (orbit.phase + time / orbit.hours);
+    const [x, y] = pos(angle),
+      front = Math.cos(angle) > 0,
+      rm = r * orbit.radius;
+    const glow = state.index ? "#5dd7ff" : "#ff9955";
+    halo(c, cx - r * 0.45, cy - r * 0.32, r * 1.77, glow + "75");
+    function path(start, color) {
+      c.beginPath();
+      for (let j = 0; j <= 160; j++) c.lineTo(...pos(start + (Math.PI * j) / 160));
+      c.lineWidth = 1;
+      c.strokeStyle = color;
+      c.stroke();
+      for (let i = 0; i < 24; i++) {
+        const a = start + (Math.PI * i) / 24;
+        const [u, v] = pos(a),
+          f = (i % 6 ? 3 : 7) / axis;
+        line(c, u, v, u + (u - cx) * f, v + (v - cy) * f, color);
+      }
+    }
+    function rock() {
+      halo(c, x, y, rm * 1.75, "#89ddf550");
+      c.drawImage(moon, x - rm, y - rm, 2 * rm, 2 * rm);
+    }
+    path(Math.PI / 2, "#b3d8f652");
+    if (!front) rock();
+    const atmo = c.createRadialGradient(cx, cy, r * 0.98, cx, cy, r * 1.15);
+    atmo.addColorStop(0, glow + "94");
+    atmo.addColorStop(0.18, glow + "46");
+    atmo.addColorStop(1, glow + "00");
+    circle(c, cx, cy, r * 1.16, atmo);
+    c.drawImage(planet, cx - r, cy - r, r * 2, r * 2);
+    path(-Math.PI / 2, "#c3e4f2a1");
+    const [nearX, nearY] = pos(0);
+    circle(c, nearX, nearY, 4, "#091425");
+    circle(c, nearX, nearY, 2, ice);
+    if (front) rock();
+    if (!annotation) return;
+    if (front || Math.hypot(x - cx, y - cy) > r + rm * 0.33) {
+      c.beginPath();
+      c.arc(x, y, rm + 5, 0, tau);
+      c.strokeStyle = "#c5fcff8c";
+      c.lineWidth = 0.8;
+      c.stroke();
+      const dir = x > cx ? -1 : 1;
+      const above = y > h * 0.51 ? -1 : 1;
+      const yy = y + above * (rm + 14);
+      line(c, x + dir * rm * 0.76, y + above * rm * 0.76, x + dir * (rm + 11), yy, "#c5fcffb3");
+      line(c, x + dir * (rm + 11), yy, x + dir * (rm + 23), yy, "#c5fcffb3");
+      c.fillStyle = ice;
+      c.font = (small ? 10 : 12) + "px" + mono;
+      c.textAlign = dir === 1 ? "left" : "right";
+      c.fillText(small ? "M1" : annotation.toUpperCase(), x + dir * (rm + 28), yy + 4);
+    }
+  }
+  function scene(canvas, state, orbit, time, name) {
+    const { c, w, h } = screen(canvas);
+    if (w > 40 && h > 30) system(c, w, h, state, orbit, time, name);
+  }
+
+  const bounds = (w) => (w < 470 ? [29, w - 12] : [43, w - 17]);
+  function chart(c, w, h, data, scan, orbit, view) {
+    const small = w < 470,
+      [l, r] = bounds(w),
+      top = 22,
+      bottom = h - 25;
+    const isSearch = view === "scan",
+      fold = view === "fold";
+    const start = isSearch ? engine.min : fold ? 0 : -72,
+      end = isSearch ? engine.max : fold ? 1 : 0;
+    const xx = (u) => l + ((r - l) * (u - start)) / (end - start);
+    const yy = (v) => bottom - (bottom - top) * (isSearch ? v : (v + 2.5) / 5);
+    const point = (t) => (fold ? engine.wrap(t / orbit.hours + orbit.phase) : t);
+    c.font = (small ? 10 : 11) + "px" + mono;
+    c.textAlign = "left";
+    c.fillStyle = muted;
+    c.fillText(isSearch ? "Variance explained" : "Delay · s", 2, 12);
+    c.textAlign = "right";
+    c.fillText(isSearch ? "Trial period · h" : fold ? "Orbital phase" : "Hours before now", r, 12);
+    if (view === "time") {
+      c.fillStyle = "#ffab620d";
+      c.fillRect(xx(-18), top, r - xx(-18), bottom - top);
+      line(c, xx(-18), top, xx(-18), bottom, "#ffab6252");
+    }
+    for (const y of isSearch ? [0, 0.5, 1] : [-2, -1, 0, 1, 2]) {
+      line(c, l, yy(y), r, yy(y), y === 0 ? "#364457" : "#223044");
+      c.fillStyle = muted;
+      c.textAlign = "right";
+      c.fillText(isSearch ? y * 100 + "%" : y, l - 6, yy(y) + 3);
+    }
+    const ticks = isSearch
+      ? [6, 8, 10, 12, 14, 16]
+      : fold
+        ? [0, 0.25, 0.5, 0.75, 1]
+        : small
+          ? [-72, -54, -36, -18, 0]
+          : [-72, -60, -48, -36, -24, -12, 0];
+    for (const t of ticks) {
+      c.textAlign = "center";
+      c.fillStyle = muted;
+      c.fillText(Math.abs(t), xx(t), h - 6);
+    }
+    c.save();
+    c.beginPath();
+    c.rect(l - 3, top - 3, r - l + 6, bottom - top + 6);
+    c.clip();
+    if (isSearch) {
+      c.beginPath();
+      for (const p of scan.grid) c.lineTo(xx(p.hours), yy(p.power));
+      c.strokeStyle = ice;
+      c.lineWidth = 2;
+      c.stroke();
+      c.lineTo(r, bottom);
+      c.lineTo(l, bottom);
+      c.closePath();
+      c.fillStyle = ice + "1d";
+      c.fill();
+      const x = xx(orbit.hours);
+      line(c, x, top, x, bottom, warm);
+      circle(c, x, yy(scan.grid[Math.round((orbit.hours - engine.min) * 100)].power), 4, warm);
+    } else {
+      const path = (from, to, color) => {
+        c.beginPath();
+        for (let i = 0; i <= 410; i++) {
+          const t = from + ((to - from) * i) / 410;
+          const value = engine.delay(orbit, fold ? (t - orbit.phase) * orbit.hours : t);
+          c.lineTo(xx(t), yy(value));
+        }
+        c.strokeStyle = color;
+        c.lineWidth = 2;
+        c.shadowBlur = 6;
+        c.shadowColor = color;
+        c.stroke();
+        c.shadowBlur = 0;
+      };
+      path(start, fold ? 1 : -18, ice);
+      if (!fold) path(-18, 0, warm);
+      for (const rows of [data.search, data.holdout])
+        for (const { t, value } of rows) {
+          const x = xx(point(t)),
+            y = yy(value),
+            color = rows === data.search ? "#d9e6f5" : warm;
+          line(c, x, yy(value - data.sigma), x, yy(value + data.sigma), color + "8c");
+          circle(c, x, y, small ? 1.9 : 2.5, color);
+        }
+    }
+    c.restore();
+  }
+  function readings(canvas, data, scan, orbit, view) {
+    const { c, w, h } = screen(canvas);
+    c.clearRect(0, 0, w, h);
+    if (w > 80 && h > 60) chart(c, w, h, data, scan, orbit, view);
+  }
+  function pick(canvas, x) {
+    const [l, r] = bounds(canvas.clientWidth);
+    return Math.round(clamp((x - canvas.getBoundingClientRect().left - l) / (r - l)) * 1000);
+  }
+  function plate(state, data, scan, orbit, record) {
+    return (c, w, h) => {
+      c.fillStyle = "#09111c";
+      c.fillRect(0, 0, w, h);
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, 420, h);
+      c.clip();
+      system(c, 420, h, state, orbit, 0, false);
+      c.restore();
+      c.fillStyle = ice;
+      c.textAlign = "left";
+      c.font = "bold 17px sans-serif";
+      c.fillText(
+        "Moonfall   /   " + record.name + "   ·   " + orbit.hours.toFixed(2) + " h",
+        20,
+        29,
+      );
+      c.fillStyle = "#e4eefb";
+      c.font = "14px sans-serif";
+      c.fillText(
+        "Radius " +
+          orbit.radius.toFixed(3) +
+          " Rₚ   ·   Approach +" +
+          record.window.toFixed(2) +
+          " h",
+        20,
+        h - 18,
+      );
+      c.translate(440, 0);
+      c.fillStyle = "#eef3f7";
+      c.font = "bold 17px sans-serif";
+      c.fillText("Simulated echo timing", 0, 29);
+      c.fillStyle = ice;
+      c.textAlign = "right";
+      c.font = "14px sans-serif";
+      c.fillText(
+        "Match " + (100 * orbit.confidence).toFixed(1) + "%   /   18 held-out echoes in gold",
+        w - 466,
+        29,
+      );
+      c.translate(0, 36);
+      chart(c, w - 466, h - 50, data, scan, orbit, "time");
+    };
+  }
+  return { scene, readings, pick, plate, geometry };
+}
+
+function moonDesk({ engine, plot, save, saveDraft, stop, draw }) {
+  const $ = (id) => document.getElementById(id),
+    put = (id, text) => ($(id).textContent = text);
+  const desk = $("moon-desk"),
+    transit = $("transit-desk");
+  const seek = $("moon-seek"),
+    period = $("moon-period"),
+    angle = $("moon-phase"),
+    probe = $("moon-probe");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let state,
+    configs,
+    data,
+    scan,
+    orbit,
+    frame = 0,
+    view = "time";
+  const config = () => configs[state.index];
+  const open = () => !desk.hidden;
+  const record = () => (config()?.attach ? engine.record(data, orbit, config().choice) : null);
+  const percentage = (n) => (100 * n).toFixed(1) + "%";
+  const windows = Array.from($("moon-windows").children);
+  const label = () => put("moon-link", record() ? "Review " + data.name : "Find a moon");
+  function reset(index, previous, draft) {
+    configs = [null, null];
+    for (let i = 0; i < 2; i++) {
+      const item = Array.isArray(draft?.moons) ? draft.moons[i] : i === index ? previous : null;
+      if (!item) continue;
+      const hours = Math.round((item.hours ?? item.period * 24) * 100) / 100;
+      if (
+        !Number.isFinite(hours) ||
+        hours < engine.min ||
+        hours > engine.max ||
+        !Number.isFinite(item.phase) ||
+        item.phase < 0 ||
+        item.phase > 1
+      )
+        continue;
+      const phase = engine.wrap(Math.round(item.phase * 360) / 360);
+      const choice = item.choice ?? Math.round(item.window / hours + phase) - 1;
+      configs[i] = {
+        hours,
+        phase,
+        choice: [0, 1, 2].includes(choice) ? choice : 0,
+        attach: item.attach !== false,
+      };
+    }
+  }
+  function select(selected) {
+    pause();
+    state = selected;
+    data = scan = orbit = null;
+    if (config() || open()) prepare();
+    if (open()) show(false);
+    label();
+  }
+  function prepare() {
+    if (!data) {
+      data = engine.observe(state.seed, state.index, state.signal.train.depth);
+      scan = engine.scan(data);
+    }
+    if (!config()) initial();
+    evaluate();
+  }
+  function initial() {
+    const coarse = scan.grid
+      .filter((p) => Number.isInteger(p.hours))
+      .reduce((a, b) => (b.power > a.power ? b : a));
+    configs[state.index] = { hours: coarse.hours, phase: 0.25, choice: 0, attach: false };
+  }
+  function evaluate() {
+    const { hours, phase } = config();
+    orbit = engine.evaluate(data, hours, phase);
+    label();
+  }
+  function solve() {
+    if (!scan) prepare();
+    configs[state.index] = { hours: scan.hours, phase: scan.phase, choice: 0, attach: true };
+    evaluate();
+  }
+  function change(hours, phase, choice = 0) {
+    pause();
+    configs[state.index] = { hours, phase, choice, attach: true };
+    evaluate();
+    seek.value = 0;
+    update();
+  }
+  function duration() {
+    return record() ? orbit.windows[config().choice].time : orbit.hours;
+  }
+  function renderScene() {
+    if (!open()) return;
+    const time = (seek.valueAsNumber / 1000) * duration();
+    plot.scene($("moon-scene"), state, orbit, time, data.name);
+    const phase = engine.wrap(orbit.phase + time / orbit.hours);
+    const face = phase > 0.25 && phase < 0.75 ? "Far side" : "Near side";
+    const position = face + " · " + (Math.round(phase * 360) % 360) + "°";
+    put("moon-position", time ? position : "Drag orbit to set phase");
+    fillRange(seek);
+    put("moon-clock", "T + " + time.toFixed(2) + " h");
+    seek.setAttribute("aria-valuetext", time.toFixed(2) + " hours from now, " + position);
+  }
+  function renderChart() {
+    if (open()) plot.readings($("moon-plot"), data, scan, orbit, view);
+  }
+  function pause() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    put("moon-play", "▶");
+    $("moon-play").setAttribute("aria-label", "Play orbit");
+  }
+  function play() {
+    if (frame) {
+      pause();
+      return;
+    }
+    if (seek.valueAsNumber >= 1000) seek.value = 0;
+    if (reduced.matches) {
+      seek.value = Math.min(1000, seek.valueAsNumber + 100);
+      renderScene();
+      return;
+    }
+    const initial = seek.valueAsNumber,
+      start = performance.now();
+    put("moon-play", "Ⅱ");
+    $("moon-play").setAttribute("aria-label", "Pause orbit");
+    const tick = (time) => {
+      seek.value = initial + ((time - start) * 1.5) / duration();
+      renderScene();
+      if (seek.valueAsNumber === 1000) pause();
+      else frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  }
+  function fillRange(input) {
+    input.style.setProperty(
+      "--value",
+      (100 * (input.valueAsNumber - input.min)) / (input.max - input.min) + "%",
+    );
+  }
+  function update() {
+    if (!open()) return;
+    const current = record();
+    put("moon-name", data.name);
+    put("moon-parent", $("name").textContent);
+    put(
+      "moon-size",
+      "Radius " + orbit.radius.toFixed(3) + " ± " + orbit.radiusSE.toFixed(3) + " × planet radius",
+    );
+    period.value = orbit.hours;
+    angle.value = Math.round(orbit.phase * 360);
+    fillRange(period);
+    fillRange(angle);
+    probe.value = Math.round((orbit.hours - engine.min) * 100);
+    probe.setAttribute("aria-valuetext", orbit.hours.toFixed(2) + " hours");
+    put("moon-hours", orbit.hours.toFixed(2) + " h");
+    put("moon-angle", angle.value + "°");
+    period.setAttribute("aria-valuetext", orbit.hours.toFixed(2) + " hours");
+    angle.setAttribute("aria-valuetext", angle.value + " degrees");
+    put("moon-score", percentage(orbit.confidence));
+    put("moon-status", current ? "Orbit locked" : "Echo match");
+    desk.classList.toggle("locked", !!current);
+    $("moon-meter").firstElementChild.style.width = orbit.confidence * 100 + "%";
+    put(
+      "moon-guide",
+      current
+        ? "Test error " + orbit.rms.toFixed(3) + " s across 18 new echoes."
+        : orbit.locked
+          ? "The initial guess fits. Use Find orbit to confirm the strongest period."
+          : "Match 80% on both sets. Adjust the sliders or search all 1,001 periods.",
+    );
+    windows.forEach((button, i) => {
+      const w = orbit.windows[i];
+      button.disabled = !current;
+      button.setAttribute("aria-pressed", String(!!current && config().choice === i));
+      button.firstElementChild.textContent = current
+        ? "+" + w.time.toFixed(2) + " h"
+        : "0" + (i + 1);
+      button.lastElementChild.textContent = current
+        ? "± " + Math.round(w.se * 60) + " min"
+        : "Locked";
+      button.setAttribute(
+        "aria-label",
+        current
+          ? "Approach " +
+              (i + 1) +
+              " in " +
+              w.time.toFixed(2) +
+              " hours, ± " +
+              Math.round(w.se * 60) +
+              " minutes"
+          : "Approach " + (i + 1) + " locked",
+      );
+    });
+    put(
+      "moon-forecast",
+      current
+        ? "Window " + (config().choice + 1) + " selected. Play the approach or drag the timeline."
+        : "Lock the orbit to predict the next three passes.",
+    );
+    $("moon-clear").textContent = current ? "Remove moon" : "Leave lab";
+    $("moon-confirm").disabled = !current;
+    $("moon-confirm").innerHTML = $("confirm").innerHTML;
+    $("moon-confirm").title = current ? "Include " + data.name : "Find an orbit first";
+    renderScene();
+    renderChart();
+  }
+  function show(focus = true) {
+    stop();
+    pause();
+    prepare();
+    transit.hidden = true;
+    desk.hidden = false;
+    seek.value = 0;
+    update();
+    if (focus) $("moon-back").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+  function back() {
+    pause();
+    desk.hidden = true;
+    transit.hidden = false;
+    draw();
+    saveDraft();
+    $("open-moon").focus({ preventScroll: true });
+    $("open-moon").scrollIntoView({ block: "nearest" });
+  }
+  function details() {
+    pause();
+    const { depths, planetDepth } = data;
+    const mean = depths.reduce((a, b) => a + b) / depths.length;
+    put(
+      "moon-depths",
+      "Ten separate moon-only dips average " +
+        Math.round(mean * 1e6) +
+        " ppm. The planet blocks " +
+        Math.round(planetDepth * 1e6) +
+        " ppm. For uniform illumination the square root of their ratio gives " +
+        orbit.radius.toFixed(3) +
+        " planet radii. The quoted uncertainty uses the scatter of the ten dips and treats the planet depth as fixed.",
+    );
+    put(
+      "moon-results",
+      "Search " +
+        percentage(orbit.train) +
+        "  ·  Test " +
+        percentage(orbit.test) +
+        "  ·  Test RMS " +
+        orbit.rms.toFixed(3) +
+        " s",
+    );
+    $("moon-photo").disabled = !record();
+    $("moon-photo").title = record() ? "Save discovery plate" : "Lock the orbit to include a moon";
+    $("moon-info").showModal();
+    $("moon-info").scrollTop = 0;
+  }
+  $("moon-method").onclick = details;
+  $("moon-photo").onclick = () => $("download").click();
+  $("moon-json").onclick = () =>
+    save(
+      new Blob(
+        [
+          JSON.stringify({
+            simulated: true,
+            star: state.name,
+            seed: state.seed,
+            index: state.index,
+            units: {
+              t: "hours",
+              value: "seconds",
+              phase: "cycles",
+              depths: "fraction",
+              radius: "planet radii",
+            },
+            data,
+            scan,
+            orbit,
+            moon: record(),
+          }),
+        ],
+        { type: "application/json" },
+      ),
+      "moon-fit.json",
+    );
+  $("moon-csv").onclick = () =>
+    save(new Blob([engine.csv(data, orbit)], { type: "text/csv" }), "echoes.csv");
+  $("open-moon").onclick = () => {
+    show();
+    saveDraft();
+  };
+  $("moon-back").onclick = back;
+  $("moon-spectrum").onclick = () => {
+    pause();
+    desk.hidden = true;
+    $("open-spectrum").click();
+  };
+  $("sp-moon").onclick = () => {
+    $("sp-desk").hidden = true;
+    $("open-moon").click();
+  };
+  $("moon-confirm").onclick = () => {
+    if (record()) {
+      pause();
+      $("confirm").click();
+    }
+  };
+  $("moon-clear").onclick = () => {
+    configs[state.index] = null;
+    label();
+    back();
+  };
+  const scene = $("moon-scene");
+  function pointer(event) {
+    const box = scene.getBoundingClientRect();
+    return plot
+      .geometry(box.width, box.height)
+      .phase(event.clientX - box.left, event.clientY - box.top);
+  }
+  function drag(event) {
+    const { phase, distance } = pointer(event);
+    if (distance > 0.08) change(orbit.hours, (Math.round(phase * 360) % 360) / 360);
+  }
+  scene.onpointerdown = (event) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    const { distance } = pointer(event);
+    if (distance < 0.42 || distance > 1.55) return;
+    event.preventDefault();
+    scene.setPointerCapture(event.pointerId);
+    drag(event);
+  };
+  scene.onpointermove = (event) => {
+    if (scene.hasPointerCapture(event.pointerId)) drag(event);
+  };
+  scene.onlostpointercapture = saveDraft;
+  $("moon-play").onclick = play;
+  seek.oninput = () => {
+    pause();
+    renderScene();
+  };
+  period.oninput = angle.oninput = () => change(period.valueAsNumber, angle.valueAsNumber / 360);
+  period.onchange = angle.onchange = probe.onchange = saveDraft;
+  $("moon-fit").onclick = () => {
+    change(scan.hours, scan.phase);
+    saveDraft();
+  };
+  $("moon-reset").onclick = () => {
+    pause();
+    initial();
+    evaluate();
+    seek.value = 0;
+    update();
+    saveDraft();
+  };
+  windows.forEach(
+    (button, i) =>
+      (button.onclick = () => {
+        change(orbit.hours, orbit.phase, i);
+        saveDraft();
+        if (!reduced.matches) play();
+      }),
+  );
+  const modes = ["time", "fold", "scan"];
+  for (const mode of modes)
+    $("moon-" + mode).onclick = () => {
+      view = mode;
+      for (const v of modes) $("moon-" + v).setAttribute("aria-pressed", String(v === view));
+      probe.hidden = $("moon-tip").hidden = view !== "scan";
+      $("moon-key").hidden = !probe.hidden;
+      $("moon-plot").setAttribute(
+        "aria-label",
+        view === "scan"
+          ? "Power by period. Use the slider to choose a peak."
+          : view === "fold"
+            ? "Measured delay folded over one orbit"
+            : "Radar delay measurements and predicted timing",
+      );
+      renderChart();
+    };
+  function trial(i) {
+    const p = scan.grid[i];
+    change(p.hours, (Math.round(p.phase * 360) % 360) / 360);
+  }
+  probe.oninput = () => trial(probe.valueAsNumber);
+  probe.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    probe.focus({ preventScroll: true });
+    probe.setPointerCapture(e.pointerId);
+    trial(plot.pick(probe, e.clientX));
+  };
+  probe.onpointermove = (e) => {
+    if (probe.hasPointerCapture(e.pointerId)) trial(plot.pick(probe, e.clientX));
+  };
+  probe.onlostpointercapture = saveDraft;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pause();
+  });
+  $("rename").addEventListener("click", pause);
+  const resize = new ResizeObserver(() => {
+    if (open()) {
+      renderScene();
+      renderChart();
+    }
+  });
+  resize.observe($("moon-scene"));
+  resize.observe($("moon-plot"));
+  return {
+    select,
+    reset,
+    solve,
+    record,
+    show,
+    draft: () => ({ moons: configs, moonOpen: open() }),
+    plate: () => (record() ? plot.plate(state, data, scan, orbit, record()) : null),
+  };
+}
+
 function discover(model, renderer, incoming) {
   const $ = (id) => document.getElementById(id);
   const put = (id, value) => ($(id).textContent = value);
@@ -3424,6 +5209,15 @@ function discover(model, renderer, incoming) {
     stop,
     draw,
   });
+  const engine = moonEngine();
+  const moon = moonDesk({
+    engine,
+    plot: moonRenderer(engine, model.randomSequence),
+    save,
+    saveDraft,
+    stop,
+    draw,
+  });
   function saveDraft() {
     if (!embedded) return;
     window.parent.postMessage(
@@ -3435,6 +5229,7 @@ function discover(model, renderer, incoming) {
           unlocked: results.length === 2,
           cursor: state.cursor,
           ...follow.draft(),
+          ...moon.draft(),
         },
       },
       "*",
@@ -3495,9 +5290,10 @@ function discover(model, renderer, incoming) {
     $("confirm").title =
       (embedded ? "Send to the radio" : "Save record and image for") + " · " + planet;
     follow.select(state);
+    moon.select(state);
     draw();
   }
-  function start(name, seed, draft, selected, previous) {
+  function start(name, seed, draft, selected, previous, previousMoon) {
     const next = model.simulate(seed);
     const first = model.search(next);
     campaign = next;
@@ -3506,6 +5302,7 @@ function discover(model, renderer, incoming) {
     if (chooseSecond || draft?.unlocked) results.push(model.search(next, first));
     state = { name, seed };
     follow.reset(selected, previous, draft);
+    moon.reset(selected, previousMoon, draft);
     const cursor =
       Number.isFinite(draft?.cursor) && Math.abs(draft.cursor) <= 1 ? draft.cursor : 0.13;
     select(chooseSecond ? 1 : 0, cursor);
@@ -3519,9 +5316,10 @@ function discover(model, renderer, incoming) {
     setTimeout(() => URL.revokeObjectURL(href), 10000);
   }
   function snapshot() {
-    const image = renderer.plate(state, follow.plate());
+    const image = renderer.plate(state, follow.plate(), moon.plate());
     const value = model.record(state.name, state.index, state.signal, image);
     if (follow.record()) value.spectrum = follow.record();
+    if (moon.record()) value.moon = moon.record();
     return value;
   }
   function spectrum() {
@@ -3718,7 +5516,7 @@ function discover(model, renderer, incoming) {
   $("download").onclick = () => {
     stop();
     const a = document.createElement("a");
-    a.href = renderer.plate(state, follow.plate());
+    a.href = renderer.plate(state, follow.plate(), moon.plate());
     a.download = "deepfield-" + state.seed + "-" + (state.index ? "c" : "b") + ".jpg";
     a.click();
   };
@@ -3743,9 +5541,11 @@ function discover(model, renderer, incoming) {
         "discovery.json",
       );
       notice(
-        value.spectrum
-          ? "Saved transit and spectrum in one JSON record."
-          : "Saved the candidate and light curve in one JSON record.",
+        value.moon
+          ? "Saved the moon and its launch window with this discovery."
+          : value.spectrum
+            ? "Saved transit and spectrum in one JSON record."
+            : "Saved the candidate and light curve in one JSON record.",
       );
     }
   };
@@ -3757,12 +5557,23 @@ function discover(model, renderer, incoming) {
   const seed = Number.isInteger(input.seed) ? input.seed >>> 0 : model.seedFor(name);
   $("local").hidden = embedded;
   document.body.classList.toggle("embedded", embedded);
-  start(name, seed, input.draft, input.discover?.index, input.discover?.spectrum);
-  if (
-    input.draft?.spectrumOpen ||
-    (!embedded && new URLSearchParams(location.search).get("lab") === "spectrum")
-  )
-    follow.show(false);
+  if (embedded && input.quickStart === "moon") {
+    start(name, seed);
+    moon.solve();
+    $("confirm").click();
+    return;
+  }
+  start(
+    name,
+    seed,
+    input.draft,
+    input.discover?.index,
+    input.discover?.spectrum,
+    input.discover?.moon,
+  );
+  const lab = new URLSearchParams(location.search).get("lab");
+  if (input.draft?.moonOpen || (!embedded && lab === "moon")) moon.show(false);
+  else if (input.draft?.spectrumOpen || (!embedded && lab === "spectrum")) follow.show(false);
   const obs = new ResizeObserver(() => {
     draw();
     if ($("data-dialog").open) spectrum();
