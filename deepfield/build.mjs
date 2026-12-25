@@ -10,6 +10,38 @@ import { moonEngine } from "./moon.js";
 import { moonRenderer } from "./moon-renderer.js";
 import { moonDesk } from "./moon-desk.js";
 import { discover } from "./discover.js";
+import { acousticEngine } from "./ocean/array.js";
+import { seabed, isochron } from "./ocean/sea.js";
+import { acousticChart } from "./ocean/chart.js";
+import { spectrogram, drawSpectrum, drawTraces } from "./ocean/spectrum.js";
+import { echoDesk } from "./ocean/desk.js";
+
+export function buildOcean() {
+  const read = (name) =>
+    readFileSync(new URL("ocean/" + name, import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const code = [
+    campaignModel().seedFor,
+    acousticEngine,
+    seabed,
+    isochron,
+    acousticChart,
+    spectrogram,
+    drawSpectrum,
+    drawTraces,
+    echoDesk,
+  ]
+    .map((fn) => fn.toString().replaceAll("\r\n", "\n"))
+    .join("\n\n");
+  if (/<\/script/i.test(code)) throw new Error("Unexpected closing script in source.");
+  const script = [
+    '\n"use strict";\n(()=>{',
+    code,
+    "echoDesk(acousticEngine(), window.deepfieldMission);",
+    "})();\n",
+  ].join("\n");
+  return read("desk.html").replace("/*STYLE*/", () => read("desk.css"))
+    .replace("/*SCRIPT*/", () => script);
+}
 
 // This is an HTML source bundle, readable offline with no build runtime.
 // No transpiler or cached dependencies are required.
@@ -55,4 +87,6 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const out = new URL("../web/deepfield.html", import.meta.url);
   writeFileSync(out, buildDeepfield());
   console.log("Built web/deepfield.html");
+  writeFileSync(new URL("../web/ocean.html", import.meta.url), buildOcean());
+  console.log("Built web/ocean.html");
 }

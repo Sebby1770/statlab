@@ -99,11 +99,14 @@ export function setupTransit({ download, status }) {
     const moon = discover.cloneNode(false);
     moon.href = "./deepfield.html?lab=moon";
     moon.textContent = "Moonfall ↗";
+    const ocean = discover.cloneNode(false);
+    ocean.href = "./ocean.html";
+    ocean.textContent = "The Singing Sea ↗";
     const links = document.createElement("div");
     links.className = "deepfield-links";
     links.setAttribute("role", "group");
     links.setAttribute("aria-label", "Deepfield instruments");
-    links.append(discover, spectroscopy, moon);
+    links.append(discover, spectroscopy, moon, ocean);
     root.querySelector(".tr-meta").append(links);
     $("export").disabled = false;
     input.close();

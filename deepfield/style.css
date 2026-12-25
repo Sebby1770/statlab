@@ -151,6 +151,9 @@ svg {
 .tools {
   gap: 24px;
 }
+#open-ocean {
+  gap: .25em;
+}
 #rename {
   font-size: 13px;
   background: transparent;
@@ -664,7 +667,7 @@ th {
     font-size: 19px;
   }
   .wordmark span,
-  .tools a:first-of-type {
+  .tools a:nth-of-type(2) {
     display: none;
   }
   .tools {
@@ -831,6 +834,12 @@ th {
   }
   .tools a {
     font-size: 12px;
+  }
+  .tools {
+    gap: 8px;
+  }
+  #open-ocean span {
+    display: none;
   }
   #source {
     font-size: 10px;

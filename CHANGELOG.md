@@ -5,6 +5,12 @@ in this file.
 
 ## Unreleased
 
+- Added The Singing Sea, an offline hydrophone survey for the Deepfield
+  ocean expedition. Fit a five-note song from noisy recordings, compare
+  arrival times against a pin, align the stereo mix and check the fifth
+  note independently. Includes a blind survey, automatic location, saved
+  drafts, a bathymetric chart, spectrogram and WAV, CSV, JSON and JPEG exports.
+
 - Added Moonfall to Deepfield Discover. Fit simulated radar delays,
   drag a moon around its orbit, inspect folded echoes and choose a
   future approach with timing uncertainty. The offline file supports

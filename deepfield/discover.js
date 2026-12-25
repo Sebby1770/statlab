@@ -146,6 +146,11 @@ export function discover(model, renderer, incoming) {
     const chooseSecond = selected === 1 || (selected !== 0 && draft?.index === 1);
     if (chooseSecond || draft?.unlocked) results.push(model.search(next, first));
     state = { name, seed };
+    const site = /^https?:$/.test(location.protocol) ? "./ocean.html" :
+      "https://sebby1770.github.io/statlab/ocean.html";
+    $("open-ocean").href = site + "?system=" + encodeURIComponent(name);
+    $("space-mission").href = "https://sebby1770.github.io/murmurarium/deepfield.html?view=space&system=" +
+      encodeURIComponent(name);
     follow.reset(selected, previous, draft);
     moon.reset(selected, previousMoon, draft);
     const cursor =

@@ -1,0 +1,1529 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06151f">
+  <title>The Singing Sea · StatLab</title>
+  <link rel="icon" href="data:,">
+  <style>:root {
+  color-scheme: dark;
+  --ink: #05121c;
+  --line: #24404e;
+  --text: #f0f9f9;
+  --muted: #a5bfca;
+  --ice: #74efdb;
+  --sand: #ffc87f;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font: 15px/1.48 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+  background: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+[hidden] {display:none!important}
+body, h1, h2, h3, p { margin:0 }
+body {
+  --header:68px;
+  --pad:clamp(20px,3.6vw,66px);
+  --gap:clamp(25px,3.4vw,68px);
+  min-height:100vh;
+  min-height:100dvh;
+  background:radial-gradient(ellipse at 22% 28%, #0c2635, #05121c 72%);
+}
+body.embedded { --header:0px }
+svg {width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+button, a, input, select {
+  font:inherit;
+  color:inherit;
+  min-width:0;
+  outline-offset:4px;
+}
+:focus-visible { outline:2px solid var(--ice) }
+button,a {
+  display:inline-flex;
+  gap:8px;
+  justify-content:center;
+  align-items:center;
+  font-size:14px;
+  white-space:nowrap;
+  text-decoration:none;
+  cursor:pointer;
+  font-weight:550;
+  min-height:38px;
+}
+button {
+  background:#102934;
+  border:1px solid #365260;
+  padding:0 16px;
+  border-radius:9px;
+}
+button:hover { background:#1c3b47; border-color:#608498 }
+button:active { transform:translateY(1px) }
+.plain, a { background:none; border:0; padding:0; color:#bdcfd6 }
+.plain:hover,a:hover { background:none; color:var(--ice) }
+.primary {
+  background:var(--ice);
+  color:var(--ink);
+  font-weight:660;
+  border:none;
+  font-size:16px;
+  gap:11px;
+}
+.primary:hover {background:#a7fae6}
+header, .brand, nav, .row, .kicker, .tape, #buttons, .links, .exports {display:flex;align-items:center}
+header, .row, .links {justify-content:space-between}
+header {
+  height:var(--header);
+  border-bottom:1px solid var(--line);
+  padding:0 var(--pad);
+}
+.brand {font-size:22px;letter-spacing:-.045em;font-weight:700;gap:10px}
+.brand svg {color:var(--ice);width:34px;height:34px}
+.brand span {font-size:14px;letter-spacing:.005em;color:var(--muted);font-weight:500}
+nav {gap:24px}
+nav button {font-size:13px;background:none}
+main {
+  --gutter:clamp(17px,3vh,42px);
+  --chart:min(calc(100% - var(--gap) - clamp(330px,28vw,420px)),max(590px,calc((100dvh - var(--header) - var(--gutter) * 2 - 114px) * 4 / 3)));
+  width:min(100%,1760px);
+  padding:var(--gutter) var(--pad);
+  min-height:calc(100vh - var(--header));
+  min-height:calc(100dvh - var(--header));
+  margin:auto;
+  display:grid;
+  justify-content:center;
+  align-content:center;
+  grid-template-columns:minmax(0,var(--chart)) minmax(320px,clamp(330px,28vw,420px));
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"chart intro" "chart readings" "tape actions";
+  gap:17px var(--gap);
+}
+.chart {
+  grid-area:chart;
+  width:100%;
+  align-self:center;
+  position:relative;
+  border-radius:17px;
+  aspect-ratio:4/3;
+  overflow:hidden;
+  background:#0e354a;
+  box-shadow:0 10px 55px #0003;
+  isolation:isolate;
+}
+.chart::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  border-radius:inherit;box-shadow:inset 0 0 0 1px #cdf5ff39;
+}
+#map, #waves {width:100%;height:100%;display:block;position:absolute;inset:0}
+#map {touch-action:none;cursor:crosshair;outline-offset:-4px;border-radius:inherit}
+#waves {pointer-events:none}
+.legend, #pin-label {position:absolute;pointer-events:none;text-shadow:0 2px 5px #031627}
+.legend {left:4.9%;top:5%;max-width:68%}
+#moon {display:block;font-size:clamp(19px,1.7vw,30px);letter-spacing:-.04em;font-weight:620;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend small, .kicker, .headings, #caption, .channel label, .credit {
+  font:11px/1.4 var(--mono);
+  color:var(--muted);
+  letter-spacing:.09em;
+  text-transform:uppercase;
+}
+.legend small {display:block;font-size:clamp(9px,.85vw,12px);margin-top:6px;color:#c7ede9}
+#pin-label {
+  border-radius:6px;
+  padding:6px 10px;
+  background:#041624ee;
+  border:1px solid #7ab6c4;
+  color:#fff;
+  line-height:1;
+  font:12px var(--mono);
+  transform:translate(-50%,0);
+  white-space:nowrap;
+}
+.locked #pin-label {color:#fff5af;border-color:#ffde96a6}
+.intro {grid-area:intro;align-self:start}
+.kicker {color:var(--ice);gap:10px;font-size:12px;letter-spacing:.11em}
+.pulse {width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 12px #63e7d4}
+#help {font-size:12px}
+#help b {border:1px solid #547280;border-radius:50%;width:18px;line-height:16px;text-align:center}
+h1 {font-size:clamp(39px,3.5vw,59px);letter-spacing:-.055em;line-height:1.08;margin:14px 0 12px}
+h2 {font-size:19px;letter-spacing:-.03em}
+p {color:var(--muted)}
+#hint {font-size:clamp(14px,1.07vw,17px);line-height:1.55}
+.readings {grid-area:readings;align-self:center}
+#echo-data {font-size:13px;color:var(--ice)}
+.delays {margin-top:12px}
+.headings, .pair {
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:8px;
+  align-items:center;
+  text-align:right;
+}
+.headings {padding:0 0 9px;font-size:10px}
+.headings span:first-child {text-align:left}
+.pair {
+  min-height:clamp(46px,6.2vh,69px);
+  border-top:1px solid var(--line);
+  font:clamp(12px,1vw,15px) var(--mono);
+}
+.pair button {
+  gap:10px;
+  justify-content:flex-start;
+  background:transparent;
+  padding:0;
+  border:0;
+  color:var(--color);
+  font:500 14px var(--mono);
+}
+.pair button i {
+  width:15px;height:15px;
+  display:grid;place-items:center;
+  border-radius:4px;border:1px solid var(--color);
+}
+.pair button[aria-pressed=true] i {background:var(--color)}
+.pair button[aria-pressed=true] i::before {
+  content:"";display:block;width:7px;height:3px;
+  border:solid var(--ink);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg);
+}
+.pair button:hover {color:white}
+.pair button:disabled {opacity:.7;cursor:default}
+#challenge[aria-pressed=true] {color:var(--sand)}
+#challenge {margin-left:auto}
+.pair output {color:var(--muted)}
+.locked .pair output {color:var(--ice)}
+.measure {margin-top:clamp(13px,2vh,26px); border-radius:12px;padding:18px;background:#0e2532}
+#value {font:14px var(--mono);color:var(--sand)}
+.locked #value {color:var(--ice)}
+.bar {height:4px;background:#304957;border-radius:3px;overflow:hidden;margin:13px 0 12px}
+#match {display:block;height:100%;width:0;background:var(--sand)}
+.locked #match {background:var(--ice)}
+#feedback {font-size:13px;line-height:1.45;min-height:2.9em}
+.actions {grid-area:actions;align-self:center}
+#buttons {gap:10px}
+#buttons button {height:52px}
+#buttons .primary {flex:1}
+.links {margin-top:4px;gap:16px}
+.links button, .links a {font-size:13px}
+.credit {font-size:10px;color:#7e9da8}
+.locked .links {justify-content:space-between}
+.tape {
+  grid-area:tape;
+  gap:16px;
+  align-self:center;
+  background:#071f2c;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:10px 16px;
+}
+#echo-play {
+  border-radius:50%;width:48px;height:48px;flex:none;
+  background:var(--ice);color:var(--ink);padding:0;border:0;
+}
+#echo-play:hover {background:#a7fae6}
+#echo-play svg {width:25px;height:25px}
+.waterfall {position:relative;flex:1;min-width:0;border-radius:5px;height:72px;border:1px solid var(--line)}
+#spectrum {display:block;width:100%;height:100%;border-radius:inherit}
+#needle {position:absolute;top:0;bottom:0;background:#fff;width:2px;box-shadow:0 0 10px #fff}
+#scrub {
+  cursor:ew-resize;position:absolute;inset:0;
+  width:100%;height:100%;opacity:0;margin:0;
+}
+.waterfall:focus-within {outline:2px solid var(--ice);outline-offset:3px}
+.channel {display:grid;gap:3px;min-width:115px}
+.channel label, #clock {font-size:10px}
+select {background:transparent;cursor:pointer;border:none;font-weight:600;font-size:14px;margin-left:-3px}
+#clock {font:12px var(--mono);color:var(--muted)}
+dialog {
+  width:min(610px,calc(100vw - 30px));color:var(--text);
+  padding:24px;border-radius:17px;border:1px solid #41606a;
+  background:#0a202e;max-height:90dvh;
+}
+dialog::backdrop {background:#000913d6;backdrop-filter:blur(7px)}
+dialog h2 {font-size:25px}
+dialog h3 {font-size:16px;margin:18px 0 5px}
+dialog [data-close] {font-size:25px;padding:0;width:38px}
+dialog p, dialog li, details, .exports {margin:14px 0;font-size:14px}
+dialog li {color:#b6ccd2}
+dialog b {color:var(--text)}
+dialog ol {padding-left:21px}
+summary {color:var(--ice);cursor:pointer}
+.exports, form .row {gap:10px;margin-bottom:0}
+form .row {margin-top:7px}
+form input {flex:1;background:#061620;border-radius:8px;border:1px solid #4a6a77;padding:9px}
+#traces {display:block;width:100%;height:auto;border-radius:8px}
+.scroll {overflow:auto}
+table {width:100%;border-collapse:collapse;font:13px var(--mono);white-space:nowrap;text-align:right}
+th, td {padding:6px 2px;border-bottom:1px solid var(--line)}
+th {color:var(--muted)}
+th:first-child, td:first-child {text-align:left}
+tr:last-child td {color:var(--sand)}
+#notice {
+  position:fixed;bottom:26px;left:50%;transform:translateX(-50%);
+  background:#102935;border:1px solid #456471;border-radius:10px;
+  font-size:14px;max-width:90%;padding:12px 18px;
+}
+@media(max-width:1140px), (max-height:800px) {
+  main {--gutter:16px;row-gap:13px}
+  body {--gap:26px;--pad:24px;--header:57px}
+  h1 {font-size:38px;margin:8px 0}
+  #hint {font-size:14px;line-height:1.45}
+  .pair {min-height:43px}
+  .measure {margin-top:9px;padding:12px 15px}
+  .bar {margin:10px 0}
+  .delays {margin-top:9px}
+  .links {margin-top:2px}
+  #buttons button {height:48px}
+  .tape {padding:9px 13px}
+  .waterfall {height:65px}
+}
+@media(min-width:760px) and (max-height:650px) {
+  main {--gutter:9px;row-gap:8px}
+  body {--header:50px}
+  #hint {font-size:13px;line-height:1.4}
+  h1 {font-size:34px;margin:1px 0 8px}
+  .delays {margin-top:3px}
+  .pair {min-height:39px}
+  .measure {padding:10px 12px;margin-top:6px}
+  #feedback {font-size:12px}
+  .bar {margin:6px 0}
+  #buttons button {height:42px}
+  .waterfall {height:58px}
+}
+@media(min-width:760px) and (max-width:959px) {
+  body {--pad:15px;--gap:18px}
+  main {grid-template-columns:minmax(0,1fr) 310px}
+  .tape {gap:10px}
+  h1 {font-size:34px}
+  .kicker {font-size:11px}
+}
+@media(max-width:759px), (orientation:portrait) {
+  body {--pad:18px}
+  .brand {font-size:19px}
+  main {
+    max-width:min(880px,84dvh);grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
+    grid-template-areas:"intro" "chart" "tape" "actions" "readings";
+    padding-top:12px;row-gap:13px;
+  }
+  h1 {font-size:36px;margin:2px 0 8px}
+  .readings {margin-top:3px}
+  .measure {margin-bottom:12px}
+  #feedback {min-height:auto}
+  .links {justify-content:flex-start;gap:23px}
+  .credit {margin-left:auto}
+}
+@media(max-width:759px) and (orientation:landscape) {
+  main {max-width:680px}
+}
+@media(max-width:630px) {
+  body {--pad:13px}
+  .brand span {display:none}
+  .brand svg {width:26px;height:26px}
+  nav {gap:13px}
+  nav button, nav a {font-size:12px}
+  nav button {padding:0 9px;min-height:35px}
+  .kicker, #help {font-size:11px}
+  .chart {border-radius:12px}
+  main {padding-top:7px;row-gap:10px}
+  h1 {font-size:33px;margin:0 0 6px}
+  #hint {font-size:13px;line-height:1.4;min-height:2.8em}
+  #moon {font-size:15px}
+  .legend small {font-size:8px;margin-top:3px}
+  #pin-label {font-size:10px;padding:4px 6px}
+  .tape {padding:8px 10px;gap:10px}
+  #echo-play {width:40px;height:40px}
+  #echo-play svg {width:20px}
+  .channel {min-width:100px;gap:2px}
+  .channel label {font-size:9px}
+  select {font-size:12px}
+  #clock {font-size:10px}
+  .waterfall {height:54px}
+  .pair {min-height:44px}
+  #buttons button {height:45px}
+  .links {gap:15px}
+  .links button,.links a {font-size:12px}
+  .links .credit {margin-left:auto}
+  dialog {padding:17px}
+  dialog h2 {font-size:21px}
+  dialog .exports button {font-size:12px; padding:0 10px}
+  table {font-size:11px}
+}
+@media(max-width:375px) {
+  nav {gap:8px}
+  .brand {gap:5px;font-size:17px}
+  .brand svg {display:none}
+  .links {gap:10px}
+  dialog {padding:13px}
+  table {font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #match {transition:width .18s}
+}
+</style>
+</head>
+<body>
+  <header id="top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="3" fill="currentColor"/><path d="M20 3v6m0 22v6M3 20h6m22 0h6M3 26q4-3 8 0t8 0 8 0 9 0M10 19a10 10 0 0 1 20 0"/></svg>
+      StatLab <span>/ The Singing Sea</span>
+    </div>
+    <nav>
+      <button id="new">Change system</button>
+      <a id="back" href="https://sebby1770.github.io/murmurarium/deepfield.html?view=ocean" target="_blank" rel="noopener">Full mission ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro">
+      <div class="row">
+        <span class="kicker"><i class="pulse"></i> Hydrophone array</span>
+        <button id="help" aria-haspopup="dialog" class="plain">How to play <b>?</b></button>
+      </div>
+      <h1 id="title">Find the singer</h1>
+      <p id="hint">Four hydrophones heard the same five notes. Tap where the three curves meet to locate the call.</p>
+    </section>
+    <section class="chart" aria-label="Search map">
+      <canvas id="map" width="1200" height="900" tabindex="0" role="application"
+        aria-label="Place a survey pin. Arrow keys move it, Shift speeds up, Enter checks the position. Auto-locate is available."></canvas>
+      <canvas id="waves" width="960" height="720" aria-hidden="true"></canvas>
+      <div class="legend">
+        <span id="moon"></span>
+        <small>Simulated seafloor</small>
+      </div>
+      <div id="pin-label" hidden></div>
+    </section>
+    <section class="tape" aria-label="Call playback">
+      <button id="echo-play" aria-label="Play recording" title="Play recording">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" fill="currentColor" stroke="none" d="M6 3 21 12 6 21Z"/></svg>
+      </button>
+      <div class="waterfall">
+        <canvas id="spectrum" aria-label="Spectrogram with time increasing to the right and pitch increasing upwards"></canvas>
+        <i id="needle" hidden></i>
+        <input type="range" id="scrub" min="0" max="3800" value="0" step="10" aria-label="Playback position">
+      </div>
+      <div class="channel">
+        <label for="mode">Monitor</label>
+        <select id="mode" aria-label="Choose recording">
+          <option value="raw">Raw array</option>
+          <option id="focus" value="focus" disabled>Focus at pin</option>
+          <option>A</option><option>B</option><option>C</option><option>D</option>
+        </select>
+        <output id="clock">0.0 / 3.8 s</output>
+      </div>
+    </section>
+    <section class="readings">
+      <div class="row"><h2>Arrival delays</h2><button class="plain" id="echo-data" aria-haspopup="dialog">View data
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V9m5 11V4m6 16V8m5 8V5"/></svg></button></div>
+      <div class="delays">
+        <div class="headings"><span>Guides</span><span>Heard</span><span>At pin</span></div>
+        <div id="pairs"></div>
+      </div>
+      <div class="measure">
+        <div class="row"><div id="caption">Pin a location</div><b id="value">—</b></div>
+        <div class="bar"><i id="match"></i></div>
+        <p id="feedback" role="status">Each curve joins points with the same delay from A. Toggle the guides to test your ear.</p>
+      </div>
+    </section>
+    <section class="actions" aria-label="Location controls">
+      <div id="buttons">
+        <button id="echo-fit" class="primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 0v6m0 12v6M0 12h6m12 0h6"/></svg>
+          Auto-locate
+        </button>
+        <button id="clear" hidden>Reset</button>
+        <button id="echo-confirm" class="primary" hidden>Dive here →</button>
+      </div>
+      <div class="links">
+        <button id="save-wav" class="plain">Save WAV ↓</button>
+        <button id="challenge" class="plain" aria-pressed="false">Blind survey</button>
+        <button id="save-chart" class="plain" hidden>Save chart ↓</button>
+        <a id="continue" target="_blank" rel="noopener" hidden>Dive online ↗</a>
+        <span class="credit" id="label">StatLab</span>
+      </div>
+    </section>
+  </main>
+  <dialog id="method" aria-labelledby="guide-heading">
+    <div class="row"><h2 id="guide-heading">Follow the call</h2><button data-close aria-label="Close">×</button></div>
+    <ol>
+      <li><b>Listen.</b> Play the recording. A click marks each of five notes. Compare A, B, C and D using the Monitor menu.</li>
+      <li><b>Locate.</b> A positive delay means the second receiver heard the click after A. Select a guide to hide or show its curve. A perfect pin matches all three delays.</li>
+      <li><b>Test.</b> Tap or drag the map. Arrow keys move the pin. Hold Shift for larger steps and press Enter to check. Choose <b>Focus at pin</b> and play again to hear the four recordings aligned for your guess.</li>
+      <li><b>Verify.</b> Within 40 m of the least-squares solution, the pin snaps to it. Auto-locate finds the same point. The fifth note tests how well the fix predicts unseen delays.</li>
+      <li><b>Blind survey.</b> Try to find the ray in five pins with all curves hidden. Compare your pin’s arrival times with the recordings. The numbered markers show your last five attempts. A lower error means a closer match. Restore the guides or auto-locate at any time.</li>
+    </ol>
+    <p>All observations and depths are simulated. Sound travels across this flat 1,200 × 900 m listening plane at a constant 1,500 m/s. Depth comes from a separate terrain model.</p>
+  </dialog>
+  <dialog id="log" aria-labelledby="log-heading">
+    <div class="row"><h2 id="log-heading">Listening log</h2><button data-close aria-label="Close">×</button></div>
+    <p>Four synchronized recordings at 8 kHz. Vertical lines mark the detected clicks. The last click in gold checks the fit.</p>
+    <canvas id="traces" role="img" aria-label="A, B, C and D raw waveforms with five detected attacks"></canvas>
+    <h3>Arrivals in milliseconds</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Note</th><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead>
+        <tbody id="events"></tbody>
+      </table>
+    </div>
+    <p id="metrics"></p>
+    <details>
+      <summary>How the fit works</summary>
+      <p>A matched filter searches for a 26 ms rising click. A quarter-second frequency analysis after each click compares eight pitches. We average the delays of the first four notes relative to A. For each candidate point, we remove the common time offset and minimize the RMS arrival error on a progressively finer grid.</p>
+      <p>The validation score is 1 / (1 + (E / 8 ms)²), where E is the fifth note’s RMS timing error after removing the common offset. It measures consistency and has no probability interpretation.</p>
+    </details>
+    <div class="exports">
+      <button id="csv">Samples CSV ↓</button>
+      <button id="json">Analysis JSON ↓</button>
+    </div>
+  </dialog>
+  <dialog id="choose" aria-labelledby="choose-heading">
+    <div class="row"><h2 id="choose-heading">Change system</h2><button data-close aria-label="Close">×</button></div>
+    <p>Each name creates a repeatable terrain and recording.</p>
+    <form id="system-form">
+      <label for="name">Star name</label>
+      <div class="row"><input id="name" type="text" required maxlength="30" autocomplete="off"><button type="submit" class="primary">Listen</button></div>
+    </form>
+  </dialog>
+  <div role="status" id="notice" hidden></div>
+  <script>
+"use strict";
+(()=>{
+function seedFor(name) {
+    let h = 2166136261;
+    for (const c of name.trim().normalize("NFC").toLowerCase())
+      h = Math.imul(h ^ c.codePointAt(0), 16777619);
+    return h >>> 0;
+  }
+
+function acousticEngine() {
+  const rate = 8000, seconds = 3.8, speed = 1500, width = 1200, height = 900;
+  const hz = [220, 247, 262, 294, 330, 392, 440, 494];
+  const receivers = [
+    { id: "A", x: 0.17, y: 0.24 },
+    { id: "B", x: 0.84, y: 0.21 },
+    { id: "C", x: 0.8, y: 0.77 },
+    { id: "D", x: 0.16, y: 0.74 },
+  ];
+  const tau = 2 * Math.PI;
+  const limit = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+  const round = (v, places = 3) => +v.toFixed(places);
+  const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
+  const rms = (values) => Math.sqrt(mean(values.map((v) => v * v)));
+  const lags = (values) => values.slice(1).map((v) => v - values[0]);
+  const times = ({ x, y }) => receivers.map((r) =>
+    Math.hypot(width * (x - r.x), height * (y - r.y)) / speed);
+  function randomSequence(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return (state + 0.5) / 4294967296;
+    };
+  }
+
+  // The call starts each note with a brief rising click. Match it by sliding this
+  // reference across the recording. It occupies a different band from the vowels.
+  const click = Float32Array.from({ length: 208 }, (_, i) => {
+    const t = i / rate;
+    return Math.sin(tau * (1270 + 28000 * t) * t) * Math.sin(Math.PI * i / 208) ** 2;
+  });
+  function voice(note) {
+    return Float32Array.from({ length: rate * 0.49 }, (_, i) => {
+      const t = i / rate, delay = Math.max(0, t - 0.018);
+      const envelope = (1 - Math.exp(-36 * delay)) * Math.cos(Math.PI * delay) ** 2;
+      const angle = tau * hz[note] * (delay - 0.0021 * (1 - Math.exp(-21 * delay))) +
+        0.37 * Math.sin(tau * delay * 5);
+      return 0.22 * (click[i] || 0) + envelope *
+        (0.46 * Math.sin(angle) + 0.13 * Math.sin(2 * angle + t) + 0.04 * Math.sin(3 * angle));
+    });
+  }
+  function simulate(seed, motif = null) {
+    const random = randomSequence((seed ^ 0x5eabed) >>> 0);
+    const point = { x: 0.27 + random() * 0.46, y: 0.3 + random() * 0.4 };
+    const start = 0.125 + random() * 0.09;
+    const pattern = Array.from({ length: 5 }, () => Math.floor(random() * hz.length));
+    const notes = Array.isArray(motif) && motif.length === 5 &&
+      motif.every((v) => Number.isInteger(v) && v >= 0 && v < hz.length)
+      ? [...motif] : pattern;
+    const tones = notes.map(voice);
+    const emitted = notes.map((_, i) => start + i * 0.548 + random() * 0.018);
+    const channels = times(point).map((transit) => {
+      const samples = new Float32Array(seconds * rate);
+      let ice = 0;
+      const low = 35 + random() * 15;
+      for (let j = 0; j < samples.length; j++) {
+        ice = 0.945 * ice + 0.022 * (random() - 0.5);
+        samples[j] = ice + 0.018 * Math.sin(tau * low * j / rate) + 0.052 * (random() - 0.5);
+      }
+      const gain = 0.91 - transit * 0.64;
+      const echo = Math.round((0.042 + random() * 0.13) * rate);
+      for (let i = 0; i < tones.length; i++) {
+        const arrive = Math.round(rate * (emitted[i] + transit + (random() - 0.5) * 0.0035));
+        for (let k = 0; k < tones[i].length; k++) {
+          const j = arrive + k;
+          const v = gain * tones[i][k];
+          samples[j] += v;
+          if (j + echo < samples.length) samples[j + echo] += 0.19 * v;
+        }
+      }
+      return samples;
+    });
+    return { channels, truth: { ...point, notes, emitted } };
+  }
+
+  function detect(samples) {
+    const response = new Float32Array(samples.length - click.length + 1);
+    for (let j = 0; j < response.length; j++) {
+      let dot = 0;
+      for (let k = 0; k < click.length; k++) dot += click[k] * samples[j + k];
+      response[j] = dot;
+    }
+    const hits = [];
+    // Suppress nearby copies of the same attack, including the quieter reflection.
+    for (let i = 0; i < 5; i++) {
+      let peak = 0;
+      for (let j = 1; j < response.length; j++) if (response[j] > response[peak]) peak = j;
+      if (response[peak] < 3 || peak + rate * 0.32 >= samples.length)
+        throw new Error("Could not resolve five clicks.");
+      hits.push(peak);
+      response.fill(0, Math.max(0, peak - rate * 0.32), peak + rate * 0.32);
+    }
+    return hits.sort((a, b) => a - b);
+  }
+  function energy(samples, start, f) {
+    // Complex projection of a Hann-windowed quarter second of the vowel.
+    let sin = 0, cos = 0;
+    const n = rate / 4;
+    for (let k = 0; k < n; k++) {
+      const value = samples[start + k] * (0.5 - 0.5 * Math.cos(tau * k / n));
+      sin += value * Math.sin(tau * f * k / rate);
+      cos += value * Math.cos(tau * f * k / rate);
+    }
+    return sin * sin + cos * cos;
+  }
+  function observe(channels) {
+    if (channels.length !== receivers.length || channels.some(
+      (c) => c.length !== seconds * rate || !c.every(Number.isFinite)))
+      throw new Error("Expected four synchronous recordings.");
+    const onsets = channels.map(detect);
+    const events = onsets[0].map((_, i) => {
+      const arrivals = onsets.map((row) => row[i] / rate);
+      const energyByPitch = hz.map((f) => mean(channels.map(
+        (c, j) => energy(c, onsets[j][i] + 0.06 * rate, f))));
+      const note = energyByPitch.indexOf(Math.max(...energyByPitch));
+      return { arrivals, differences: lags(arrivals), note };
+    });
+    // Keep the final attack completely separate until we have a position.
+    const train = events.slice(0, 4);
+    const observed = events[0].differences.map((_, i) =>
+      mean(train.map((event) => event.differences[i])));
+    return { events, observed, notes: events.map((e) => e.note) };
+  }
+
+  function score(observed, point) {
+    const predicted = lags(times(point));
+    const residuals = predicted.map((t, i) => t - observed[i]);
+    // Subtracting the mean is equivalent to fitting an unknown common emission
+    // time. It removes the arbitrary choice of A as the chart's reference.
+    const all = [0, ...residuals];
+    const offset = mean(all);
+    const error = rms(all.map((v) => v - offset));
+    return { predicted, residuals, error };
+  }
+  function solve({ observed, events }) {
+    let best = null;
+    // Survey a 20 m grid, refining fivefold around its minimum at every step.
+    for (let step = 20; step >= 0.03; step /= 5) {
+      const x0 = best ? Math.round((best.x * width) / step) - 6 : 0;
+      const y0 = best ? Math.round((best.y * height) / step) - 6 : 0;
+      const x1 = best ? x0 + 12 : width / step;
+      const y1 = best ? y0 + 12 : height / step;
+      for (let i = x0; i <= x1; i++) {
+        for (let j = y0; j <= y1; j++) {
+          const p = { x: i * step / width, y: j * step / height };
+          if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) continue;
+          const { error } = score(observed, p);
+          if (!best || error < best.error) best = { ...p, error };
+        }
+      }
+    }
+    const point = { x: round(best.x, 6), y: round(best.y, 6) };
+    const holdout = score(events[4].differences, point);
+    // A consistency score, not a probability or a confidence interval.
+    const confidence = round(1 / (1 + (holdout.error / 0.008) ** 2), 6);
+    return { ...point, ...score(observed, point), holdout, confidence };
+  }
+
+  // Delay-and-sum beamforming. Align on a proposed pin, without using the fitted
+  // arrivals. A wrong pin deliberately smears the chords across the stereo field.
+  function mix(channels, point, mode) {
+    const selected = receivers.findIndex((r) => r.id === mode);
+    if (selected >= 0) return [channels[selected]];
+    const travel = times(point);
+    const first = Math.min(...travel);
+    const shift = travel.map((t) => mode === "focus" ? Math.round((t - first) * rate) : 0);
+    const gains = [[0.44, 0.12, 0.12, 0.44], [0.12, 0.44, 0.44, 0.12]];
+    return gains.map((weights) => {
+      const data = new Float32Array(channels[0].length);
+      for (const [i, channel] of channels.entries()) {
+        for (let k = 0; k < data.length - shift[i]; k++)
+          data[k] += channel[k + shift[i]] * weights[i];
+      }
+      return data;
+    });
+  }
+  function wav(channels) {
+    const count = channels.length, size = 2 * count * channels[0].length;
+    const bytes = new Uint8Array(44 + size);
+    const out = new DataView(bytes.buffer);
+    const tag = (offset, text) => [...text].forEach((c, i) => out.setUint8(offset + i, c.charCodeAt(0)));
+    tag(0, "RIFF");
+    out.setUint32(4, 36 + size, true);
+    tag(8, "WAVEfmt ");
+    out.setUint32(16, 16, true);
+    out.setUint16(20, 1, true);
+    out.setUint16(22, count, true);
+    out.setUint32(24, rate, true);
+    out.setUint32(28, rate * count * 2, true);
+    out.setUint16(32, count * 2, true);
+    out.setUint16(34, 16, true);
+    tag(36, "data");
+    out.setUint32(40, size, true);
+    for (let i = 0; i < channels[0].length; i++) {
+      for (let c = 0; c < count; c++)
+        out.setInt16(44 + 2 * (count * i + c), Math.round(32767 * limit(channels[c][i], -1, 1)), true);
+    }
+    return bytes;
+  }
+  function csv(channels) {
+    const rows = ["sample,time_s,A,B,C,D"];
+    for (let i = 0; i < channels[0].length; i++)
+      rows.push([i, (i / rate).toFixed(6), ...channels.map((c) => c[i].toPrecision(9))].join(","));
+    return rows.join("\n") + "\n";
+  }
+  return { simulate, observe, score, solve, times, mix, wav, csv, randomSequence, limit,
+    hz, receivers, rate, seconds, speed, width, height };
+}
+
+function seabed(engine, seed) {
+  const { randomSequence, limit } = engine;
+  const random = randomSequence(seed ^ 0xb47f);
+  const table = Float32Array.from({ length: 256 * 256 }, () => random() - 0.5);
+  const phase = random() * Math.PI * 2;
+  const mix = (a, b, t) => a + (b - a) * t;
+  function noise(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const u = x - ix, v = y - iy;
+    const tx = u * u * (3 - 2 * u);
+    const a = ix & 255, b = (ix + 1) & 255;
+    const c = (iy & 255) << 8, d = ((iy + 1) & 255) << 8;
+    return mix(mix(table[c + a], table[c + b], tx), mix(table[d + a], table[d + b], tx),
+      v * v * (3 - 2 * v));
+  }
+  function depth(x, y) {
+    const q = x + 0.21 * noise(6 * x, 6 * y) + 0.027 * noise(37 * x, 27 * y);
+    const r = y + 0.18 * noise(6 * x + 17, 5 * y) + 0.029 * noise(31 * x, 22 * y);
+    const trench = 0.49 + 0.40 * (q - 0.5) + 0.14 * Math.sin(7.1 * q + phase);
+    const distance = r - trench;
+    const banks = Math.abs(distance + 0.62 * noise(q * 4.4, r * 3.3));
+    const shelves = 0.51 * Math.exp(-7 * distance * distance) - 0.57 * banks;
+    const rock = 0.19 * noise(q * 14, r * 11) + 0.12 * noise(q * 29, r * 20)
+      + 0.044 * noise(q * 71, r * 42) + 0.018 * noise(q * 164, r * 120);
+    const ridges = -0.115 * Math.abs(Math.sin(31 * (r + 0.17 * q) + 3 * q + 2 * noise(8 * x, 8 * y)));
+    return 150 + 1650 * limit(0.48 + shelves + rock + ridges);
+  }
+  // Depth ramp from the ice shelf to the trench floor.
+  const palette = [
+    [176, 226, 196], [80, 174, 158], [23, 119, 123], [11, 77, 95], [8, 53, 73],
+    [6, 38, 63], [6, 24, 46], [4, 15, 32],
+  ];
+  function raster(w, h) {
+    const levels = new Float32Array((w + 1) * (h + 1));
+    for (let i = 0; i <= h; i++)
+      for (let j = 0; j <= w; j++)
+        levels[i * (w + 1) + j] = depth(j / w, i / h);
+    const pixels = new Uint8ClampedArray(w * h * 4);
+    const grain = randomSequence(seed);
+    for (let i = 0; i < h; i++) {
+      for (let j = 0; j < w; j++) {
+        const p = i * (w + 1) + j, z = levels[p];
+        const dx = levels[p + 1] - z, dy = levels[p + w + 1] - z;
+        const normal = (dx * 0.44 + dy * 0.65) / Math.sqrt(42 + dx * dx + dy * dy);
+        const color = (z - 150) / 1650 * (palette.length - 1);
+        const a = Math.min(palette.length - 2, Math.floor(color));
+        const step = Math.round(z / 100);
+        const contour = limit(0.9 - Math.abs(z - 100 * step) / (1 + Math.hypot(dx, dy))) *
+          (step % 5 === 0 ? 41 : 17);
+        const fleck = (grain() - 0.5) * 7;
+        const p4 = 4 * (i * w + j);
+        for (let c = 0; c < 3; c++) {
+          const level = mix(palette[a][c], palette[a + 1][c], color - a);
+          pixels[p4 + c] = level * (1 + 0.73 * normal) + fleck + contour;
+        }
+        pixels[p4 + 3] = 255;
+      }
+    }
+    return pixels;
+  }
+  return { raster, depth, palette };
+}
+
+function isochron(engine, station, lag) {
+  const a = engine.receivers[0], b = engine.receivers[station];
+  const range = (x, y, r) => Math.hypot((x - r.x) * engine.width, (y - r.y) * engine.height);
+  const diff = (x, y) => range(x, y, b) - range(x, y, a) - lag * engine.speed;
+  const w = 108, h = 81;
+  const grid = Array.from({ length: h + 1 }, (_, i) =>
+    Array.from({ length: w + 1 }, (_, j) => diff(j / w, i / h)));
+  const segments = [];
+  for (let i = 0; i < h; i++) {
+    for (let j = 0; j < w; j++) {
+      const edge = [];
+      const points = [[j, i], [j + 1, i], [j + 1, i + 1], [j, i + 1]];
+      for (let k = 0; k < 4; k++) {
+        const [x0, y0] = points[k], [x1, y1] = points[(k + 1) % 4];
+        const z0 = grid[y0][x0], z1 = grid[y1][x1];
+        if ((z0 > 0) === (z1 > 0)) continue;
+        const t = z0 / (z0 - z1);
+        edge.push([(x0 + t * (x1 - x0)) / w, (y0 + t * (y1 - y0)) / h]);
+      }
+      if (edge.length === 2) segments.push(edge);
+    }
+  }
+  return segments;
+}
+
+function acousticChart(engine, seed, analysis) {
+  const { width, height, receivers } = engine;
+  const sea = seabed(engine, seed);
+  const colors = ["#ffffff", "#50f3df", "#ffb45f", "#cdacff"];
+  const curves = analysis.observed.map((v, i) => isochron(engine, i + 1, v));
+  const tau = 2 * Math.PI;
+  const surface = document.createElement("canvas");
+  surface.width = width;
+  surface.height = height;
+  const g = surface.getContext("2d");
+  g.putImageData(new ImageData(sea.raster(width, height), width, height), 0, 0);
+  const shade = g.createLinearGradient(0, 0, 0, height);
+  shade.addColorStop(0, "#031527c2");
+  shade.addColorStop(0.28, "#03152712");
+  shade.addColorStop(0.68, "#03152714");
+  shade.addColorStop(1, "#031527d9");
+  g.fillStyle = shade;
+  g.fillRect(0, 0, width, height);
+  function line(c, x1, y1, x2, y2) {
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  }
+  function circle(c, x, y, r, color, weight = 1) {
+    c.beginPath(); c.arc(x, y, r, 0, tau);
+    c.strokeStyle = color; c.lineWidth = weight; c.stroke();
+  }
+  function disk(c, x, y, r, color) {
+    c.beginPath(); c.arc(x, y, r, 0, tau); c.fillStyle = color; c.fill();
+  }
+  function halo(c, x, y, r, color) {
+    const glow = c.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, color + "a6");
+    glow.addColorStop(0.32, color + "45");
+    glow.addColorStop(1, color + "00");
+    c.fillStyle = glow; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+
+  g.lineWidth = 1;
+  for (let x = 0; x <= width; x += 25) {
+    g.strokeStyle = "#e1ffff91";
+    line(g, x + 0.5, 0, x + 0.5, x % 150 === 0 ? 16 : 7);
+    line(g, x + 0.5, height, x + 0.5, height - (x % 150 === 0 ? 16 : 7));
+    if (x % 150 === 0) {
+      g.strokeStyle = "#d2ffff2a"; line(g, x + 0.5, 0, x + 0.5, height);
+    }
+  }
+  for (let y = 0; y <= height; y += 25) {
+    g.strokeStyle = "#e1ffff91";
+    line(g, 0, y + 0.5, y % 150 === 0 ? 16 : 7, y + 0.5);
+    line(g, width, y + 0.5, width - (y % 150 === 0 ? 16 : 7), y + 0.5);
+    if (y % 150 === 0) {
+      g.strokeStyle = "#d2ffff2a"; line(g, 0, y + 0.5, width, y + 0.5);
+      g.strokeStyle = "#ccffff6a";
+      for (let x = 150; x < width; x += 150) {
+        line(g, x - 5, y, x + 5, y); line(g, x, y - 5, x, y + 5);
+      }
+    }
+  }
+
+  function guides(c, enabled, small) {
+    for (const [i, segments] of curves.entries()) {
+      if (!enabled[i]) continue;
+      c.save();
+      c.beginPath();
+      for (const [[x, y], [x2, y2]] of segments) {
+        c.moveTo(x * width, y * height);
+        c.lineTo(x2 * width, y2 * height);
+      }
+      c.lineCap = "round";
+      c.lineWidth = small ? 9 : 6; c.strokeStyle = "#001723ac"; c.stroke();
+      c.lineWidth = small ? 5 : 2.7; c.strokeStyle = colors[i + 1]; c.stroke();
+      c.restore();
+    }
+  }
+  function scale(c, small) {
+    c.save();
+    c.translate(60, height - 57);
+    c.fillStyle = "#e2fffa";
+    c.font = "500 " + (small ? 29 : 18) + "px monospace";
+    c.fillText("150 m", 0, -15);
+    c.lineWidth = 2; c.strokeStyle = c.fillStyle;
+    line(c, 0, 0, 150, 0);
+    for (let i = 0; i <= 3; i++) {
+      if (i % 2 === 0) c.fillRect(i * 50, -5, 50, 5);
+      line(c, i * 50, -7, i * 50, 1);
+    }
+    c.translate(small ? 806 : 856, 0);
+    const ramp = c.createLinearGradient(0, 0, 220, 0);
+    sea.palette.forEach((p, i) => ramp.addColorStop(i / (sea.palette.length - 1), "rgb(" + p.join(",") + ")"));
+    c.fillStyle = ramp; c.fillRect(0, -9, 220, 10);
+    c.strokeStyle = "#c3ffee77"; c.lineWidth = 1; c.strokeRect(0, -9, 220, 10);
+    c.fillStyle = "#dbf4f5";
+    c.fillText("150", 0, -23);
+    c.textAlign = "right"; c.fillText("1800 m", 220, -23);
+    c.restore();
+  }
+  function compass(c, small) {
+    c.save();
+    c.translate(1114, 99);
+    c.fillStyle = "#e6ffff"; c.font = "bold 22px monospace"; c.textAlign = "center";
+    c.fillText("N", 0, -53);
+    circle(c, 0, 0, 38, "#deffff9c");
+    for (let i = 0; i < 24; i++) {
+      c.strokeStyle = "#e6ffffae"; c.lineWidth = 1.5;
+      line(c, 0, 38, 0, i % 6 === 0 ? 48 : 41);
+      c.rotate(tau / 24);
+    }
+    c.beginPath(); c.moveTo(0, -36); c.lineTo(9, 13); c.lineTo(0, 5); c.lineTo(-9, 13); c.closePath();
+    c.fill(); c.restore();
+  }
+  function stations(c, small) {
+    c.save();
+    c.lineCap = "round";
+    for (const [i, p] of receivers.entries()) {
+      const x = width * p.x, y = height * p.y, color = colors[i];
+      c.save();
+      c.translate(x, y);
+      if (small) c.scale(1.38, 1.38);
+      circle(c, 0, 0, 45, color + "45", 1.5);
+      circle(c, 0, 0, 68, color + "2b", 1.3);
+      halo(c, 0, 0, 37, color);
+      disk(c, 0, 0, 17, "#071d2b");
+      circle(c, 0, 0, 18, color, 2);
+      disk(c, 0, 0, 7.5, color);
+      const dx = x < width / 2 ? -56 : 56;
+      const dy = y < height / 2 && !small ? -32 : 36;
+      c.strokeStyle = color; c.lineWidth = 1.8;
+      line(c, dx, dy, dx * 0.32, dy * 0.32);
+      disk(c, dx, dy, 22, "#061729");
+      circle(c, dx, dy, 22, color + "ac");
+      c.fillStyle = color;
+      c.font = "600 25px monospace"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(p.id, dx, dy + 1);
+      c.restore();
+    }
+    c.restore();
+  }
+  // Top-down identification symbol. Its five paired lights follow measured
+  // note onsets when the listener plays the focused recording.
+  function ray(c, point, time, note, small) {
+    const beat = Math.sin(4.2 * time);
+    c.save();
+    c.translate(point.x * width, point.y * height);
+    c.rotate(-0.47 + Math.sin(2 * time) * 0.055);
+    const scale = small ? 1.08 : 1;
+    c.scale(scale, scale);
+    halo(c, 0, 0, 148, "#1bc7f2");
+    for (let i = 0; i < 4; i++) {
+      c.beginPath();
+      c.moveTo(-14, 0);
+      const dy = 8 * Math.cos(4 * time + i / 4);
+      c.bezierCurveTo(-67, dy - 16 + i * 9, -81, -dy, -123 + 4 * i, dy - 13 + 8 * i);
+      c.lineCap = "round"; c.strokeStyle = "#73f8ffcc"; c.lineWidth = 2.7 - 0.5 * i; c.stroke();
+    }
+    c.shadowColor = "#092244"; c.shadowBlur = 5;
+    for (const sign of [-1, 1]) {
+      c.save();
+      c.scale(1, sign * (1 + beat * 0.075));
+      const paint = c.createLinearGradient(0, 0, 0, 102);
+      paint.addColorStop(0, "#042048"); paint.addColorStop(0.68, "#056295");
+      paint.addColorStop(1, "#2ae4e0");
+      c.beginPath(); c.moveTo(58, -1);
+      c.bezierCurveTo(22, 43, -30, 68, -79, 105);
+      c.bezierCurveTo(-49, 55, -68, 41, -34, 0);
+      c.closePath(); c.fillStyle = paint; c.fill();
+      c.lineWidth = 1.6; c.strokeStyle = "#8efbff"; c.stroke();
+      c.clip();
+      for (let i = 0; i < 16; i++) {
+        const u = i / 16;
+        c.beginPath(); c.moveTo(56 - 86 * u, 2);
+        c.quadraticCurveTo(-24 - 28 * u, 35, -92 + 23 * u, 109);
+        c.lineWidth = 0.9; c.strokeStyle = "#92ffff54"; c.stroke();
+      }
+      for (let j = 0; j < 5; j++) {
+        const x = 31 - j * 20, y = 16 + 15 * j;
+        halo(c, x, y, j === note ? 25 : 11, "#ffd075");
+        disk(c, x, y, j === note ? 5 : 2.6, "#fff2b5");
+        for (let k = 0; k < 7; k++)
+          disk(c, x - k * 3, y - 8 + 2.1 * k, 1.25, "#b2fff3");
+      }
+      c.restore();
+    }
+    const body = c.createLinearGradient(0, -28, 0, 28);
+    body.addColorStop(0, "#17c2c0"); body.addColorStop(0.5, "#063868");
+    body.addColorStop(1, "#17c2c0");
+    c.beginPath(); c.moveTo(-60, 0);
+    c.bezierCurveTo(-4, -6, -6, -42, 52, -19);
+    c.quadraticCurveTo(69, -9, 83, -18);
+    c.quadraticCurveTo(80, -7, 61, 0);
+    c.quadraticCurveTo(80, 7, 83, 18);
+    c.quadraticCurveTo(69, 9, 52, 19);
+    c.bezierCurveTo(-6, 42, -4, 6, -60, 0);
+    c.fillStyle = body; c.fill(); c.strokeStyle = "#8ffaf9"; c.lineWidth = 1.5; c.stroke();
+    for (const y of [-12, 12]) disk(c, 42, y, 3, "#ffffff");
+    for (let j = 0; j < 8; j++) disk(c, 27 - 8 * j, 0, 1.3, "#aefff4");
+    c.restore();
+  }
+  function mark(c, state, small) {
+    const { point, locked } = state;
+    const x = point.x * width, y = point.y * height;
+    const color = locked ? "#fff5a3" : "#fff";
+    c.save();
+    c.translate(x, y);
+    if (small) c.scale(1.28, 1.28);
+    c.shadowColor = "#032133"; c.shadowBlur = 7;
+    if (locked) {
+      circle(c, 0, 0, 104, "#affff977", 1.7);
+      circle(c, 0, 0, 140, "#affff94f", 1.3);
+      c.setLineDash([3, 10]);
+      circle(c, 0, 0, 127, "#bbffefcf", 2.5);
+      c.restore();
+      return;
+    }
+    c.setLineDash([3, 6]);
+    circle(c, 0, 0, 53, color, 1.5);
+    c.setLineDash([]);
+    disk(c, 0, 0, 30, "#041324d2");
+    circle(c, 0, 0, 30, color, 2.8);
+    for (let i = 0; i < 4; i++) {
+      c.rotate(tau / 4);
+      line(c, 0, 20, 0, 45);
+    }
+    disk(c, 0, 0, 6, color);
+    c.restore();
+  }
+  function base(canvas, state, small = false) {
+    const c = canvas.getContext("2d");
+    c.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    c.drawImage(surface, 0, 0);
+    c.globalAlpha = state.locked ? 0.43 : 1;
+    guides(c, state.guides, small);
+    c.globalAlpha = 1;
+    scale(c, small);
+    compass(c, small);
+    stations(c, small);
+    if (state.blind) {
+      c.save();
+      c.textAlign = "center"; c.textBaseline = "middle";
+      c.font = "bold " + (small ? 29 : 20) + "px monospace";
+      for (const [index, pin] of state.pins.entries()) {
+        const x = pin.x * width, y = pin.y * height;
+        const r = small ? 22 : 15;
+        disk(c, x, y, r, "#071827ef");
+        circle(c, x, y, r, "#ffc87fbd", 2);
+        c.fillStyle = "#ffc87f";
+        c.fillText(String(index + Math.max(0,state.attempts - 5) + 1), x, y + 1);
+      }
+      c.restore();
+    }
+    if (state.point) mark(c, state, small);
+  }
+  function waves(canvas, state, clock, playing = false) {
+    const c = canvas.getContext("2d");
+    c.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    c.clearRect(0, 0, width, height);
+    const travel = state.mode === "focus" ? engine.times(state.point) : [0, 0, 0, 0];
+    const first = Math.min(...travel);
+    const active = receivers.findIndex((r) => r.id === state.mode);
+    let note = -1;
+    if (playing) for (const [i, event] of analysis.events.entries()) {
+      for (const [j, t] of event.arrivals.entries()) {
+        if (active >= 0 && active !== j) continue;
+        const dt = clock - (t - (travel[j] - first));
+        if (dt < 0 || dt > 0.62) continue;
+        if (dt < 0.46) note = i;
+        const r = receivers[j], x = width * r.x, y = height * r.y;
+        c.globalAlpha = 1 - dt / 0.62;
+        circle(c, x, y, 25 + dt * 210, colors[j], 4);
+        halo(c, x, y, 69, colors[j]);
+        c.globalAlpha = 1;
+      }
+    }
+    if (state.locked) ray(c, state.point, playing ? clock : 0, note, canvas.clientWidth < 560);
+  }
+  function plate(moon, fit) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width; canvas.height = height;
+    base(canvas, { guides: [true, true, true], point: fit, locked: true });
+    const c = canvas.getContext("2d");
+    ray(c, fit, 0, -1, false);
+    c.fillStyle = "#062235ed";
+    c.fillRect(0, 0, width, 123);
+    c.font = "bold 22px monospace"; c.fillStyle = "#61f5da";
+    c.fillText("01   /   ACOUSTIC FIX      +      SIMULATED", 44, 45);
+    c.fillStyle = "#f5ffff"; c.font = "600 42px sans-serif";
+    c.fillText(moon + "  ·  " + Math.round(sea.depth(fit.x, fit.y)) + " m", 42, 99, 610);
+    c.textAlign = "right"; c.font = "25px monospace";
+    c.fillText(Math.round(fit.x * width) + " m E  /  " + Math.round(fit.y * height) + " m S", width - 42, 53);
+    c.fillStyle = "#ffdc9a"; c.font = "bold 24px monospace";
+    c.fillText(analysis.notes.map((n) => engine.hz[n]).join(" · ") + " Hz", width - 42, 96);
+    // Stay inside the host's budget even with unusually detailed terrain.
+    for (const quality of [0.89, 0.78, 0.63, 0.48]) {
+      const data = canvas.toDataURL("image/jpeg", quality);
+      if (data.length < 500000) return data;
+    }
+    throw new Error("The survey image could not be encoded.");
+  }
+  return { base, waves, plate, depth: sea.depth };
+}
+
+function spectrogram(channels) {
+  const n = 256, hop = 72, bins = 72;
+  const frames = Math.ceil(channels[0].length / hop);
+  const window = Float64Array.from({ length: n }, (_, i) =>
+    0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+  const coefficients = Float64Array.from({ length: bins }, (_, k) =>
+    2 * Math.cos((2 * Math.PI * k) / n));
+  const data = new Float32Array(frames * bins);
+  const block = new Float64Array(n);
+  for (let j = 0; j < frames; j++) {
+    for (const samples of channels) {
+      for (let i = 0; i < n; i++) block[i] = (samples[j * hop + i - n / 2] || 0) * window[i];
+      for (let k = 0; k < bins; k++) {
+        let a = 0, b = 0;
+        const f = coefficients[k];
+        for (let i = 0; i < n; i++) {
+          const value = block[i] + f * a - b;
+          b = a; a = value;
+        }
+        data[k * frames + j] += Math.max(0, a * a + b * b - f * a * b) / channels.length;
+      }
+    }
+  }
+  return { frames, bins, data, windowSize: n, hop };
+}
+
+function drawSpectrum(canvas, plot) {
+  const c = canvas.getContext("2d");
+  const n = canvas.width = plot.frames;
+  const h = canvas.height = 112;
+  const image = c.createImageData(n, h);
+  const ramp = [
+    [3, 18, 31], [9, 39, 58], [14, 97, 112], [22, 185, 173],
+    [126, 250, 202], [251, 204, 101], [255, 246, 210],
+  ];
+  for (let y = 0; y < h; y++) {
+    // Compress the high frequencies to show both the notes and the clicks.
+    const k = 1 + (plot.bins - 2) * ((h - 1 - y) / (h - 1)) ** 1.85;
+    const lo = Math.floor(k), hi = Math.ceil(k), frac = k - lo;
+    for (let x = 0; x < n; x++) {
+      const power = (1 - frac) * plot.data[lo * n + x] + frac * plot.data[hi * n + x];
+      const value = Math.max(0, Math.min(5.9999, (Math.log10(power + 1e-9) + 2.35) * 1.48));
+      const index = Math.floor(value);
+      const p = 4 * (y * n + x);
+      for (let channel = 0; channel < 3; channel++) {
+        const a = ramp[index][channel], b = ramp[index + 1][channel];
+        image.data[p + channel] = a + (b - a) * (value - index);
+      }
+      image.data[p + 3] = 255;
+    }
+  }
+  c.putImageData(image, 0, 0);
+}
+
+function drawTraces(canvas, engine, channels, analysis) {
+  const c = canvas.getContext("2d");
+  const width = canvas.width = 1320, height = canvas.height = 416;
+  const left = 54, w = width - left;
+  c.fillStyle = "#041322";
+  c.fillRect(0, 0, width, height);
+  for (let i = 0; i < 4; i++) {
+    c.fillStyle = c.strokeStyle = ["#f0ffff", "#50f3df", "#ffb45f", "#cdacff"][i];
+    const y = (i + 0.5) * height / 4;
+    c.font = "bold 28px monospace"; c.fillText(engine.receivers[i].id, 15, y + 9);
+    c.beginPath();
+    const samples = channels[i];
+    for (let x = 0; x < w; x++) {
+      const lo = Math.floor(x * samples.length / w);
+      const hi = Math.floor((x + 1) * samples.length / w);
+      const chunk = samples.subarray(lo, hi);
+      c.moveTo(left + x, y + 100 * Math.min(...chunk));
+      c.lineTo(left + x, y + 100 * Math.max(...chunk));
+    }
+    c.lineWidth = 1.2; c.stroke();
+    for (const [j, event] of analysis.events.entries()) {
+      const x = left + w * event.arrivals[i] / engine.seconds;
+      c.fillStyle = j === 4 ? "#ffca75" : "#eeffffa0";
+      c.fillRect(x, y - 44, 2, 88);
+    }
+  }
+}
+
+function echoDesk(engine, input) {
+  const $ = (id) => document.getElementById(id);
+  const put = (id, text) => ($(id).textContent = text);
+  const show = (id, visible) => ($(id).hidden = !visible);
+  const { width, height, rate, limit, seconds } = engine;
+  const embedded = input?.mode === "ocean";
+  const post = (type, value) => {
+    if (embedded) parent.postMessage({ type, stage: "echo", value }, "*");
+  };
+  const params = new URLSearchParams(location.search);
+  const name = Array.from(String(input?.name || params.get("system") || "").trim().normalize("NFC"))
+    .slice(0, 30).join("") || "Lyra 47";
+  const seed = embedded ? input.seed >>> 0 : seedFor(name);
+  const worlds = ["Vesper", "Nacre", "Halcyon", "Boreal", "Thalassa", "Serein"];
+  const moon = input?.moon || (name === "Lyra 47" ? "Vesper" : worlds[seed % worlds.length]);
+  const { channels } = engine.simulate(seed, input?.source?.notes);
+  const analysis = engine.observe(channels);
+  const fit = engine.solve(analysis);
+  const chart = acousticChart(engine, seed, analysis);
+  const reading = {
+    x: fit.x,
+    y: fit.y,
+    depth: Math.round(chart.depth(fit.x, fit.y)),
+    frequency: engine.hz[analysis.notes[0]],
+    confidence: fit.confidence,
+    notes: analysis.notes,
+  };
+  let plate;
+  function result() {
+    // A saved solution can have been encoded on a different browser. Reuse the
+    // plate on an exact replay so an encoder change cannot displace a later dive.
+    if (!plate) {
+      const old = input?.echo;
+      const same = old && Object.keys(reading).every((key) =>
+        JSON.stringify(old[key]) === JSON.stringify(reading[key]));
+      plate = same && old.image ? old.image : chart.plate(moon, fit);
+    }
+    return { ...reading, image: plate };
+  }
+  if (embedded && input.quickStart === "dive") {
+    post("deepfield:complete", result());
+    return;
+  }
+
+  document.body.classList.toggle("embedded", embedded);
+  show("top", !embedded);
+  document.title = moon + " · The Singing Sea · StatLab";
+  put("moon", moon);
+  $("back").href += "&system=" + encodeURIComponent(name);
+  $("continue").href = "https://sebby1770.github.io/murmurarium/deepfield.html?view=dive&system=" +
+    encodeURIComponent(name);
+  if (!embedded) put("echo-confirm", "Save chart ↓");
+
+  const modes = ["raw", "focus", ...engine.receivers.map((r) => r.id)];
+  const draft = input?.draft;
+  const initial = draft?.point;
+  const valid = (p) => p && [p.x, p.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1);
+  const blind = draft?.blind === true;
+  const state = {
+    blind,
+    attempts: blind && Number.isInteger(draft.attempts) ? limit(draft.attempts, 0, 9999) : 0,
+    pins: blind && Array.isArray(draft.pins)
+      ? draft.pins.slice(-5).filter(valid).map(({ x, y }) => ({ x, y })) : [],
+    guides: [0, 1, 2].map((i) => !blind && draft?.guides?.[i] !== false),
+    point: valid(initial) ? { x: initial.x, y: initial.y } : null,
+    locked: draft ? draft.locked === true : !!input?.echo,
+    mode: modes.includes(draft?.mode) ? draft.mode : "raw",
+  };
+  if (state.locked) state.point = { x: fit.x, y: fit.y };
+  if (state.mode === "focus" && !state.point) state.mode = "raw";
+  const save = () => post("deepfield:draft", state);
+  const signed = (s) => (s > 0 ? "+" : "") + (s * 1000).toFixed(1) + " ms";
+  const ms = (s) => (s * 1000).toFixed(2) + " ms";
+  let noticeTimer;
+  function notice(text) {
+    clearTimeout(noticeTimer);
+    put("notice", text); show("notice", true);
+    noticeTimer = setTimeout(() => show("notice", false), 3300);
+  }
+  function download(body, mime, file) {
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(new Blob([body], { type: mime }));
+    a.href = url; a.download = "echo-" + seed + "-" + file;
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  function saveChart() {
+    const a = document.createElement("a");
+    a.href = result().image; a.download = "echo-" + seed + "-chart.jpg";
+    a.click();
+  }
+
+  // One player drives the visual transport and the same PCM feeds the export.
+  const player = new Audio();
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let audioURL, audioBytes, animation;
+  player.preload = "auto";
+  function clock(t) {
+    put("clock", t.toFixed(1) + " / " + seconds + " s");
+    $("scrub").value = Math.round(t * 1000);
+    $("scrub").setAttribute("aria-valuetext", t.toFixed(1) + " seconds");
+    $("needle").style.left = (100 * t / seconds) + "%";
+    show("needle", t > 0 && t < seconds);
+    chart.waves($("waves"), state, t, !player.paused && !reduceMotion.matches);
+  }
+  function animate() {
+    clock(player.currentTime);
+    if (!player.paused) animation = requestAnimationFrame(animate);
+  }
+  function playing(on) {
+    cancelAnimationFrame(animation);
+    const label = on ? "Pause recording" : "Play recording";
+    $("echo-play").title = label;
+    $("echo-play").setAttribute("aria-label", label);
+    $("play-icon").setAttribute("d", on ? "M5 4h5v16H5ZM14 4h5v16h-5Z" : "M6 3 21 12 6 21Z");
+    animate();
+  }
+  function monitor() {
+    player.pause();
+    if (audioURL) URL.revokeObjectURL(audioURL);
+    const mix = engine.mix(channels, state.point || { x: 0.5, y: 0.5 }, state.mode);
+    audioBytes = engine.wav(mix);
+    audioURL = URL.createObjectURL(new Blob([audioBytes], { type: "audio/wav" }));
+    player.src = audioURL;
+    drawSpectrum($("spectrum"), spectrogram(mix));
+    $("mode").value = state.mode;
+    clock(0);
+  }
+  $("mode").onchange = () => {
+    state.mode = $("mode").value;
+    monitor(); save();
+  };
+  $("echo-play").onclick = () => {
+    if (player.paused) player.play().catch((e) => {
+      if (e.name !== "AbortError") notice("Audio unavailable here. Save the WAV to listen.");
+    });
+    else player.pause();
+  };
+  player.onplay = () => playing(true);
+  player.onpause = () => playing(false);
+  player.onended = () => { playing(false); clock(0); };
+  $("scrub").oninput = () => {
+    player.currentTime = $("scrub").valueAsNumber / 1000;
+    clock(player.currentTime);
+  };
+  $("save-wav").onclick = () => download(audioBytes, "audio/wav", state.mode + ".wav");
+  document.addEventListener("visibilitychange", () => { if (document.hidden) player.pause(); });
+
+  const map = $("map");
+  const rows = analysis.observed.map((time, i) => {
+    const pair = document.createElement("div");
+    pair.className = "pair";
+    pair.style.setProperty("--color", ["#50f3df", "#ffb45f", "#cdacff"][i]);
+    const toggle = document.createElement("button");
+    const id = engine.receivers[i + 1].id;
+    toggle.setAttribute("aria-label", "Guide A to " + id);
+    toggle.append(document.createElement("i"), "A–" + id);
+    const observed = document.createElement("span");
+    observed.textContent = signed(time);
+    const proposed = document.createElement("output");
+    pair.append(toggle, observed, proposed);
+    $("pairs").append(pair);
+    toggle.onclick = () => {
+      state.guides[i] = !state.guides[i];
+      update(); save();
+    };
+    return { toggle, proposed };
+  });
+  function paintMap() {
+    chart.base(map, state, map.clientWidth < 560);
+    chart.waves($("waves"), state, player.currentTime, !player.paused && !reduceMotion.matches);
+  }
+  new ResizeObserver(paintMap).observe(map);
+  function update() {
+    const { locked, point } = state;
+    const estimate = point && engine.score(analysis.observed, point);
+    document.body.classList.toggle("locked", locked);
+    for (const [i, row] of rows.entries()) {
+      row.toggle.setAttribute("aria-pressed", String(state.guides[i]));
+      row.toggle.disabled = state.blind;
+      row.proposed.textContent = point ? signed(estimate.predicted[i]) : "—";
+    }
+    show("echo-fit", !locked);
+    show("challenge", !locked);
+    put("challenge", state.blind ? "Restore guides" : "Blind survey");
+    $("challenge").setAttribute("aria-pressed", String(state.blind));
+    show("echo-confirm", locked);
+    show("clear", !!point);
+    show("save-chart", embedded && locked);
+    show("continue", !embedded && locked);
+    show("label", !locked);
+    show("pin-label", !!point);
+    $("focus").disabled = !point;
+    put("title", locked ? "Choir ray" : state.blind ? "Blind survey" : "Find the singer");
+    put("hint", locked
+      ? (state.blind ? "You found the singer in " + state.attempts + (state.attempts === 1 ? " pin." : " pins.")
+          : "The five notes belong to a Choir ray.") + " The seafloor here is " + reading.depth + " m deep."
+      : state.blind
+      ? "Try to find the singer in five pins. Place a pin and compare delays. Smaller timing errors mean a closer match."
+      : "Four hydrophones heard the same five notes. Tap where the three curves meet to locate the call.");
+    if (point) {
+      const label = $("pin-label");
+      label.style.left = 100 * limit(point.x, 0.19, 0.81) + "%";
+      label.style.top = 100 * (locked ? point.y + 0.148 :
+        point.y < 0.77 ? point.y + 0.092 : point.y - 0.18) + "%";
+      label.textContent = locked
+        ? Math.round(point.x * width) + " E · " + Math.round(point.y * height) + " S"
+        : (state.blind ? state.attempts + (state.attempts <= 5 ? " / 5 · " : " pins · ") : "Δ ") + ms(estimate.error);
+    }
+    let fill = 0;
+    if (locked) {
+      put("caption", "Fifth note check");
+      put("value", (100 * reading.confidence).toFixed(1) + "%");
+      fill = reading.confidence;
+      put("feedback", "Timing error " + ms(fit.holdout.error) + " on the held-out note. " +
+        (input?.source?.notes ? "The song repeats your radio call." : "Play the aligned call to light the wings."));
+    } else if (point) {
+      put("caption", "Timing error");
+      put("value", ms(estimate.error));
+      fill = 1 / (1 + estimate.error / 0.065);
+      put("feedback", state.blind
+        ? "If the pin delay for B is too high, try moving closer to B. Focus at pin aligns the song for your guess."
+        : "Smaller errors put you closer. Drag the pin or use the arrow keys, then press Enter.");
+    } else {
+      put("caption", "Pin a location"); put("value", "—");
+      put("feedback", state.blind
+        ? "Negative delays mean the receiver heard the call before A. Start near the earliest receiver."
+        : "Each curve joins points with the same delay from A. Toggle the guides to test your ear.");
+    }
+    $("match").style.width = 100 * fill + "%";
+    paintMap();
+  }
+  function lock() {
+    state.point = { x: fit.x, y: fit.y };
+    state.locked = true;
+    state.mode = "focus";
+    monitor(); update(); save();
+    if (document.activeElement !== map) $("echo-confirm").focus({ preventScroll: true });
+  }
+  function check() {
+    const p = state.point;
+    if (!p) return;
+    if (state.blind) {
+      state.attempts++;
+      state.pins = [...state.pins, p].slice(-5);
+    }
+    if (Math.hypot((p.x - fit.x) * width, (p.y - fit.y) * height) <= 40) lock();
+    else {
+      if (state.mode === "focus") monitor();
+      update(); save();
+    }
+  }
+  let drag = null;
+  function pointAt(event) {
+    const rect = map.getBoundingClientRect();
+    state.point = { x: limit((event.clientX - rect.left) / rect.width),
+      y: limit((event.clientY - rect.top) / rect.height) };
+    update();
+  }
+  map.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0 || state.locked) return;
+    drag = e.pointerId;
+    map.setPointerCapture(drag);
+    pointAt(e);
+  };
+  map.onpointermove = (e) => { if (e.pointerId === drag) pointAt(e); };
+  map.onlostpointercapture = (e) => {
+    if (e.pointerId === drag) { drag = null; check(); }
+  };
+  map.onkeydown = (e) => {
+    if (state.locked) return;
+    if (e.key === "Enter") { check(); return; }
+    const moves = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    if (!Object.hasOwn(moves, e.key)) return;
+    e.preventDefault();
+    const [dx, dy] = moves[e.key];
+    const p = state.point || { x: 0.5, y: 0.5 }, step = e.shiftKey ? 50 : 5;
+    state.point = { x: limit(p.x + step * dx / width), y: limit(p.y + step * dy / height) };
+    if (state.mode === "focus") monitor();
+    update(); save();
+  };
+  function setBlind(value) {
+    state.blind = value;
+    state.guides.fill(!value);
+    state.attempts = 0;
+    state.pins = [];
+  }
+  $("echo-fit").onclick = () => {
+    if (state.blind) setBlind(false);
+    lock();
+  };
+  $("challenge").onclick = () => {
+    setBlind(!state.blind);
+    state.point = null;
+    if (state.mode === "focus") { state.mode = "raw"; monitor(); }
+    update(); save();
+    map.focus({ preventScroll: true });
+  };
+  $("clear").onclick = () => {
+    if (state.blind) setBlind(true);
+    state.point = null; state.locked = false; state.mode = "raw";
+    monitor(); update(); save();
+    map.focus({ preventScroll: true });
+  };
+  $("echo-confirm").onclick = () => {
+    if (!state.locked) return;
+    if (!embedded) return saveChart();
+    player.pause();
+    post("deepfield:complete", result());
+  };
+  $("save-chart").onclick = saveChart;
+
+  for (const event of analysis.events) {
+    const tr = document.createElement("tr");
+    for (const val of [engine.hz[event.note] + " Hz", ...event.arrivals.map((t) => (1000 * t).toFixed(2))]) {
+      const td = document.createElement("td"); td.textContent = val; tr.append(td);
+    }
+    $("events").append(tr);
+  }
+  $("help").onclick = () => $("method").showModal();
+  $("echo-data").onclick = () => {
+    drawTraces($("traces"), engine, channels, analysis);
+    put("metrics", state.locked
+      ? "Fit error " + ms(fit.error) + " on four notes. Fifth note error " + ms(fit.holdout.error) + "."
+      : "Pin the source to compare the four-note fit with the final observation.");
+    $("log").showModal();
+  };
+  $("csv").onclick = () => download(engine.csv(channels), "text/csv", "samples.csv");
+  $("json").onclick = () => {
+    const report = { simulated: true, name, moon, seed, rateHz: rate,
+      planeMetres: [width, height], soundSpeedMps: engine.speed,
+      coordinates: "Normalized east and south from northwest. All times in seconds.",
+      hydrophones: engine.receivers, events: analysis.events, frequenciesHz: engine.hz,
+      lagOrder: ["B-A", "C-A", "D-A"], observed: analysis.observed,
+      ...(state.locked && { fit, depthMetres: reading.depth }) };
+    download(JSON.stringify(report, null, 2), "application/json", "analysis.json");
+  };
+  $("new").onclick = () => {
+    $("name").value = name;
+    $("choose").showModal(); $("name").select();
+  };
+  $("system-form").onsubmit = (e) => {
+    e.preventDefault();
+    const next = $("name").value.trim();
+    if (!next) return $("name").focus();
+    location.search = new URLSearchParams({ system: next }).toString();
+  };
+  document.querySelectorAll("[data-close]").forEach((el) => {
+    el.onclick = () => el.closest("dialog").close();
+  });
+  monitor(); update();
+}
+echoDesk(acousticEngine(), window.deepfieldMission);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06151f">
+  <title>The Singing Sea · StatLab</title>
+  <link rel="icon" href="data:,">
+  <style>/*STYLE*/</style>
+</head>
+<body>
+  <header id="top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="3" fill="currentColor"/><path d="M20 3v6m0 22v6M3 20h6m22 0h6M3 26q4-3 8 0t8 0 8 0 9 0M10 19a10 10 0 0 1 20 0"/></svg>
+      StatLab <span>/ The Singing Sea</span>
+    </div>
+    <nav>
+      <button id="new">Change system</button>
+      <a id="back" href="https://sebby1770.github.io/murmurarium/deepfield.html?view=ocean" target="_blank" rel="noopener">Full mission ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro">
+      <div class="row">
+        <span class="kicker"><i class="pulse"></i> Hydrophone array</span>
+        <button id="help" aria-haspopup="dialog" class="plain">How to play <b>?</b></button>
+      </div>
+      <h1 id="title">Find the singer</h1>
+      <p id="hint">Four hydrophones heard the same five notes. Tap where the three curves meet to locate the call.</p>
+    </section>
+    <section class="chart" aria-label="Search map">
+      <canvas id="map" width="1200" height="900" tabindex="0" role="application"
+        aria-label="Place a survey pin. Arrow keys move it, Shift speeds up, Enter checks the position. Auto-locate is available."></canvas>
+      <canvas id="waves" width="960" height="720" aria-hidden="true"></canvas>
+      <div class="legend">
+        <span id="moon"></span>
+        <small>Simulated seafloor</small>
+      </div>
+      <div id="pin-label" hidden></div>
+    </section>
+    <section class="tape" aria-label="Call playback">
+      <button id="echo-play" aria-label="Play recording" title="Play recording">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" fill="currentColor" stroke="none" d="M6 3 21 12 6 21Z"/></svg>
+      </button>
+      <div class="waterfall">
+        <canvas id="spectrum" aria-label="Spectrogram with time increasing to the right and pitch increasing upwards"></canvas>
+        <i id="needle" hidden></i>
+        <input type="range" id="scrub" min="0" max="3800" value="0" step="10" aria-label="Playback position">
+      </div>
+      <div class="channel">
+        <label for="mode">Monitor</label>
+        <select id="mode" aria-label="Choose recording">
+          <option value="raw">Raw array</option>
+          <option id="focus" value="focus" disabled>Focus at pin</option>
+          <option>A</option><option>B</option><option>C</option><option>D</option>
+        </select>
+        <output id="clock">0.0 / 3.8 s</output>
+      </div>
+    </section>
+    <section class="readings">
+      <div class="row"><h2>Arrival delays</h2><button class="plain" id="echo-data" aria-haspopup="dialog">View data
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V9m5 11V4m6 16V8m5 8V5"/></svg></button></div>
+      <div class="delays">
+        <div class="headings"><span>Guides</span><span>Heard</span><span>At pin</span></div>
+        <div id="pairs"></div>
+      </div>
+      <div class="measure">
+        <div class="row"><div id="caption">Pin a location</div><b id="value">—</b></div>
+        <div class="bar"><i id="match"></i></div>
+        <p id="feedback" role="status">Each curve joins points with the same delay from A. Toggle the guides to test your ear.</p>
+      </div>
+    </section>
+    <section class="actions" aria-label="Location controls">
+      <div id="buttons">
+        <button id="echo-fit" class="primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 0v6m0 12v6M0 12h6m12 0h6"/></svg>
+          Auto-locate
+        </button>
+        <button id="clear" hidden>Reset</button>
+        <button id="echo-confirm" class="primary" hidden>Dive here →</button>
+      </div>
+      <div class="links">
+        <button id="save-wav" class="plain">Save WAV ↓</button>
+        <button id="challenge" class="plain" aria-pressed="false">Blind survey</button>
+        <button id="save-chart" class="plain" hidden>Save chart ↓</button>
+        <a id="continue" target="_blank" rel="noopener" hidden>Dive online ↗</a>
+        <span class="credit" id="label">StatLab</span>
+      </div>
+    </section>
+  </main>
+  <dialog id="method" aria-labelledby="guide-heading">
+    <div class="row"><h2 id="guide-heading">Follow the call</h2><button data-close aria-label="Close">×</button></div>
+    <ol>
+      <li><b>Listen.</b> Play the recording. A click marks each of five notes. Compare A, B, C and D using the Monitor menu.</li>
+      <li><b>Locate.</b> A positive delay means the second receiver heard the click after A. Select a guide to hide or show its curve. A perfect pin matches all three delays.</li>
+      <li><b>Test.</b> Tap or drag the map. Arrow keys move the pin. Hold Shift for larger steps and press Enter to check. Choose <b>Focus at pin</b> and play again to hear the four recordings aligned for your guess.</li>
+      <li><b>Verify.</b> Within 40 m of the least-squares solution, the pin snaps to it. Auto-locate finds the same point. The fifth note tests how well the fix predicts unseen delays.</li>
+      <li><b>Blind survey.</b> Try to find the ray in five pins with all curves hidden. Compare your pin’s arrival times with the recordings. The numbered markers show your last five attempts. A lower error means a closer match. Restore the guides or auto-locate at any time.</li>
+    </ol>
+    <p>All observations and depths are simulated. Sound travels across this flat 1,200 × 900 m listening plane at a constant 1,500 m/s. Depth comes from a separate terrain model.</p>
+  </dialog>
+  <dialog id="log" aria-labelledby="log-heading">
+    <div class="row"><h2 id="log-heading">Listening log</h2><button data-close aria-label="Close">×</button></div>
+    <p>Four synchronized recordings at 8 kHz. Vertical lines mark the detected clicks. The last click in gold checks the fit.</p>
+    <canvas id="traces" role="img" aria-label="A, B, C and D raw waveforms with five detected attacks"></canvas>
+    <h3>Arrivals in milliseconds</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Note</th><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead>
+        <tbody id="events"></tbody>
+      </table>
+    </div>
+    <p id="metrics"></p>
+    <details>
+      <summary>How the fit works</summary>
+      <p>A matched filter searches for a 26 ms rising click. A quarter-second frequency analysis after each click compares eight pitches. We average the delays of the first four notes relative to A. For each candidate point, we remove the common time offset and minimize the RMS arrival error on a progressively finer grid.</p>
+      <p>The validation score is 1 / (1 + (E / 8 ms)²), where E is the fifth note’s RMS timing error after removing the common offset. It measures consistency and has no probability interpretation.</p>
+    </details>
+    <div class="exports">
+      <button id="csv">Samples CSV ↓</button>
+      <button id="json">Analysis JSON ↓</button>
+    </div>
+  </dialog>
+  <dialog id="choose" aria-labelledby="choose-heading">
+    <div class="row"><h2 id="choose-heading">Change system</h2><button data-close aria-label="Close">×</button></div>
+    <p>Each name creates a repeatable terrain and recording.</p>
+    <form id="system-form">
+      <label for="name">Star name</label>
+      <div class="row"><input id="name" type="text" required maxlength="30" autocomplete="off"><button type="submit" class="primary">Listen</button></div>
+    </form>
+  </dialog>
+  <div role="status" id="notice" hidden></div>
+  <script>/*SCRIPT*/</script>
+</body>
+</html>

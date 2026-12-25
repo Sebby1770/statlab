@@ -161,6 +161,9 @@ svg {
 .tools {
   gap: 24px;
 }
+#open-ocean {
+  gap: .25em;
+}
 #rename {
   font-size: 13px;
   background: transparent;
@@ -674,7 +677,7 @@ th {
     font-size: 19px;
   }
   .wordmark span,
-  .tools a:first-of-type {
+  .tools a:nth-of-type(2) {
     display: none;
   }
   .tools {
@@ -841,6 +844,12 @@ th {
   }
   .tools a {
     font-size: 12px;
+  }
+  .tools {
+    gap: 8px;
+  }
+  #open-ocean span {
+    display: none;
   }
   #source {
     font-size: 10px;
@@ -2020,8 +2029,9 @@ th {
     <div class="wordmark"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="12"/><circle cx="18" cy="18" r="3" fill="currentColor"/><path d="M18 1v10m0 14v10M1 18h10m14 0h10"/></svg>Deepfield <span>/ Discover</span></div>
     <div class="tools">
       <button id="rename">Change star</button>
+      <a id="open-ocean" href="https://sebby1770.github.io/statlab/ocean.html" target="_blank" rel="noopener" aria-label="The Singing Sea"><span>The Singing </span>Sea ↗</a>
       <a href="https://sebby1770.github.io/statlab/?demo=transit" target="_blank" rel="noopener">StatLab ↗</a>
-      <a href="https://sebby1770.github.io/murmurarium/deepfield.html" target="_blank" rel="noopener">Full mission ↗</a>
+      <a id="space-mission" href="https://sebby1770.github.io/murmurarium/deepfield.html?view=space" target="_blank" rel="noopener">Full mission ↗</a>
     </div>
   </header>
   <main id="transit-desk">
@@ -5301,6 +5311,11 @@ function discover(model, renderer, incoming) {
     const chooseSecond = selected === 1 || (selected !== 0 && draft?.index === 1);
     if (chooseSecond || draft?.unlocked) results.push(model.search(next, first));
     state = { name, seed };
+    const site = /^https?:$/.test(location.protocol) ? "./ocean.html" :
+      "https://sebby1770.github.io/statlab/ocean.html";
+    $("open-ocean").href = site + "?system=" + encodeURIComponent(name);
+    $("space-mission").href = "https://sebby1770.github.io/murmurarium/deepfield.html?view=space&system=" +
+      encodeURIComponent(name);
     follow.reset(selected, previous, draft);
     moon.reset(selected, previousMoon, draft);
     const cursor =

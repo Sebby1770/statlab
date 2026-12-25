@@ -3,6 +3,7 @@
 StatLab combines a **C17** engine, a **C++17** CLI and a **browser studio**
 that works on local data.
 
+[Locate the singer](https://sebby1770.github.io/statlab/ocean.html) ·
 [Discover with Deepfield](https://sebby1770.github.io/statlab/deepfield.html) ·
 [Find a moon](https://sebby1770.github.io/statlab/deepfield.html?lab=moon) ·
 [Scan an atmosphere](https://sebby1770.github.io/statlab/deepfield.html?lab=spectrum) ·
@@ -11,11 +12,66 @@ that works on local data.
 [Stress-test a forecast](https://sebby1770.github.io/statlab/?demo=stress) ·
 [Run the studio locally](#web-studio)
 
+## The Singing Sea
+
+[Play the hydrophone survey](https://sebby1770.github.io/statlab/ocean.html) ·
+[Start the full expedition](https://sebby1770.github.io/murmurarium/deepfield.html?view=ocean) ·
+[Open the offline file](web/ocean.html) · [Phone preview](docs/echo-mobile.png)
+
+![A Choir ray above Vesper's ocean floor with four hydrophones, measured arrivals and a spectrogram](docs/echo.png)
+
+Four hydrophones heard a five-note song under an icy moon. Find the animal
+by comparing when each receiver heard it. Every system name creates another
+simulated ocean. Try [Vela 76](https://sebby1770.github.io/statlab/ocean.html?system=Vela%2076).
+
+1. **Listen.** Play the array or select a single hydrophone in Monitor.
+   On the spectrogram, time runs to the right and pitch increases upwards.
+2. **Locate.** Tap where the curves meet. Drag the pin or use the arrows
+   and Enter. A positive B delay means B heard the click after A.
+   **Focus at pin** combines the four recordings after compensating for
+   the travel times to your pin. A guess within 40 m snaps to the fit.
+3. **Try a blind survey.** Hide all three curves and try to find the
+   singer in five pins using timing errors. Restore guides or select
+   **Auto-locate** at any time.
+4. **Check the fit.** Open **View data** to inspect the four raw traces,
+   detected pitches and arrival times. Save all 30,400 samples per channel
+   as CSV, the analysis as JSON, the current monitor mix as WAV or the
+   finished survey as a JPEG. Play the aligned call to light the ray's wings.
+5. **Dive.** The full expedition carries the measured position, map depth,
+   song and illustrated chart forward. Starting from an answered radio
+   signal brings its five-note motif into the recordings.
+
+### What the survey measures
+
+The simulator places one singer on a 1,200 × 900 m plane and generates four
+synchronized 8 kHz recordings with noise, timing jitter and reflected sound.
+The estimator receives only the four channels. A matched filter looks for
+26 ms rising clicks. A Hann-windowed projection compares eight candidate
+pitches after each attack. The first four clicks give average delays relative
+to A. At each candidate position, subtracting the common time offset removes
+the unknown emission time. Successive grids refine the position minimizing
+the root mean square (RMS) arrival error.
+
+The fifth click stays out of the fit. Its RMS timing error E determines a
+consistency score of `1 / (1 + (E / 8 ms)²)`. It has no probability
+interpretation. The model assumes straight paths and 1,500 m/s propagation.
+Reported depth comes from the illustrated seafloor at the fitted coordinates.
+The hydrophones estimate a horizontal position only.
+
+The [source files](deepfield/ocean/) build with `npm run build:deepfield`.
+The hub injects `window.deepfieldMission` with `mode: "ocean"`, a name,
+moon and seed, and optionally source notes, a previous result or draft.
+The instrument sends `deepfield:draft` and `deepfield:complete` for
+stage `echo`. The completion record includes normalized east and south
+coordinates from the northwest corner, depth in metres, first pitch in Hz,
+the validation score, five note indices and a JPEG data URI. A host can set
+`quickStart: "dive"` to compute and return the same fit immediately.
+
 ## Discover a world in Deepfield
 
 ![StatLab’s simulated Lyra 47 crossing with the folded measurements underneath](docs/deepfield.png)
 
-[Start Deepfield](https://sebby1770.github.io/murmurarium/deepfield.html)
+[Start Deepfield](https://sebby1770.github.io/murmurarium/deepfield.html?view=space)
 or [open Discover on its own](https://sebby1770.github.io/statlab/deepfield.html).
 The same [single HTML file](web/deepfield.html) opens offline, including
 on [mobile](docs/deepfield-mobile.png). From the regular studio, open
@@ -200,7 +256,7 @@ Widths, strengths and noise levels are specific to this simulation.
 
 Edit [deepfield/](deepfield/), run `npm run build:deepfield` from the
 repository root, then run `npm test`. The build uses Node’s standard
-library. Tests compare the generated file with the checked-in page.
+library. Tests compare both generated files with the checked-in pages.
 
 The parent supplies `window.deepfieldMission` before the page script runs.
 It provides a name, a 32-bit seed, and optionally an earlier selection or
@@ -667,7 +723,7 @@ src/box_search.c               C period search, masking and holdout estimates
 src/main.cpp                   C++ CLI (`statlab`)
 tests/                         C++ unit + reference-value tests
 tests/js/                      Node tests for statistics and CSV handling
-deepfield/                     Offline Discover source and build script
+deepfield/                     Offline Discover and Singing Sea sources and build script
 web/                           StatLab studio (index, CSS, JS, sample, 404)
 examples/                      Sample CSVs
 ```
